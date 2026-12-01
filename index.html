@@ -213,6 +213,10 @@ b,strong{font-weight:800}
   body #tu-vung .vbar2 .vcount{grid-column:span 1;text-align:center;font-size:12px;align-self:center}
 }
 .lvNote{font-size:13.5px;color:var(--muted);margin:2px 2px 10px}.lvNote:empty{display:none}.lvNote b{color:var(--ink)}
+/* ---------- ô tra từ trên thanh đầu (mobile): không bị cắt ---------- */
+#mtop input{-webkit-appearance:none;appearance:none;box-sizing:border-box;height:36px!important;line-height:normal;padding:0 12px!important;margin:0;align-self:center;flex:1 1 auto}
+#mtop input::-webkit-search-decoration{-webkit-appearance:none}
+#mtop button{align-self:center;flex:none}
 /* ---------- lưu từ ---------- */
 .w{position:relative}
 .svb{position:absolute;top:6px;left:6px;z-index:2;width:30px;height:30px;display:grid;place-items:center;border:0;background:transparent;color:#c9c2b4;cursor:pointer;padding:0;border-radius:50%}

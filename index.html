@@ -199,6 +199,19 @@ b,strong{font-weight:800}
   body section.page>h2.title .zh{font-size:.9em}
   body section.page>p.sub{font-size:13.5px;margin:2px 0 10px;line-height:1.45}
 }
+/* ---------- thanh lọc Từ vựng: 2 hàng, không kéo ngang (mobile) ---------- */
+@media(max-width:899px){
+  body #tu-vung .vbar2{display:grid!important;grid-template-columns:repeat(6,1fr);gap:6px;overflow:visible;padding-bottom:8px!important}
+  body #tu-vung .vbar2 button{min-width:0;padding:5px 2px!important;font-size:13px!important;justify-content:center;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body #tu-vung .vbar2 [data-s]{font-size:0!important}body #tu-vung .vbar2 [data-s]>*{display:none}body #tu-vung .vbar2 [data-s]:after{content:attr(data-s);font-size:13.5px}
+  body #tu-vung .vbar2 [data-lv="1"]{box-shadow:inset 0 -3px 0 var(--h1)}
+  body #tu-vung .vbar2 [data-lv="2"]{box-shadow:inset 0 -3px 0 var(--h2)}
+  body #tu-vung .vbar2 [data-lv="3"]{box-shadow:inset 0 -3px 0 var(--h3)}
+  body #tu-vung .vbar2 [data-lv="4"]{box-shadow:inset 0 -3px 0 var(--h4)}
+  body #tu-vung .vbar2 #tM,body #tu-vung .vbar2 #tP{grid-column:span 2}
+  body #tu-vung .vbar2 #shuf{grid-column:span 1}
+  body #tu-vung .vbar2 .vcount{grid-column:span 1;text-align:center;font-size:12px;align-self:center}
+}
 /* ---------- lưu từ ---------- */
 .w{position:relative}
 .svb{position:absolute;top:6px;left:6px;z-index:2;width:30px;height:30px;display:grid;place-items:center;border:0;background:transparent;color:#c9c2b4;cursor:pointer;padding:0;border-radius:50%}
@@ -1270,10 +1283,10 @@ body.cozy.school .bkTxt,body.cozy.school .tSub,body.cozy.school .shLine{color:va
 <section class="page" id="tu-vung">
   <h2 class="title"><span class="zh">词汇</span>Từ vựng</h2>
   <p class="sub">Bấm vào thẻ để xem ví dụ, mẹo nhớ chữ và ghi mẹo của riêng em. Bật "Che nghĩa" để tự kiểm tra.</p>
-  <div class="vbar">
-    <button data-lv="all" class="on">Tất cả</button><button data-lv="1">🌸 HSK1</button><button data-lv="2">🍊 HSK2</button><button data-lv="3">💜 HSK3</button><button data-lv="4">🍀 HSK4</button><button data-lv="saved" id="svChip">★ Đã lưu</button>
+  <div class="vbar vbar2">
+    <button data-lv="all" class="on" data-s="Tất cả">Tất cả</button><button data-lv="1" data-s="HSK1">🌸 HSK1</button><button data-lv="2" data-s="HSK2">🍊 HSK2</button><button data-lv="3" data-s="HSK3">💜 HSK3</button><button data-lv="4" data-s="HSK4">🍀 HSK4</button><button data-lv="saved" id="svChip" data-s="★ Lưu">★ Đã lưu</button>
     <input id="q" placeholder="Tìm chữ Hán / pinyin / nghĩa… (vd: hao, đi, 学)">
-    <button id="tM">🙈 Che nghĩa</button><button id="tP">🙈 Che pinyin</button><button id="shuf">🔀 Xáo trộn</button>
+    <button id="tM">🙈 Che nghĩa</button><button id="tP">🙈 Che pinyin</button><button id="shuf" data-s="Xáo">🔀 Xáo trộn</button>
     <span class="vcount" id="cnt"></span>
   </div>
   <div class="vgrid" id="vg"></div>
@@ -3017,7 +3030,7 @@ const load=()=>{try{return JSON.parse(localStorage.getItem(K))||{}}catch(e){retu
 const store=o=>{try{localStorage.setItem(K,JSON.stringify(o))}catch(e){}window.hskSyncSoon&&hskSyncSoon()};
 window.hskSavedList=()=>Object.entries(load()).filter(([k,v])=>!v.del).map(([k,v])=>({k,...v})).sort((a,b)=>b.at-a.at);
 window.hskIsSaved=k=>{const v=load()[k];return !!(v&&!v.del)};
-function chip(){const c=document.getElementById('svChip');if(c){const n=hskSavedList().length;c.textContent='★ Đã lưu'+(n?' ('+n+')':'')}}
+function chip(){const c=document.getElementById('svChip');if(c){const n=hskSavedList().length;c.textContent='★ Đã lưu'+(n?' ('+n+')':'');c.dataset.s='★ '+(n||'Lưu')}}
 function toast(h){let t=document.getElementById('svToast');if(!t){document.body.insertAdjacentHTML('beforeend','<div id="svToast"></div>');t=document.getElementById('svToast')}
   t.innerHTML=h;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2600)}
 document.addEventListener('click',e=>{

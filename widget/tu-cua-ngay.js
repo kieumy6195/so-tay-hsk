@@ -178,8 +178,25 @@ function build(word, info, size) {
       const tp = block(c, "💡 MẸO NHỚ", C("#fffbe6"));
       word.t.slice(0, 2).forEach((t) => { const r = tp.addStack(); r.spacing = 6; txt(r, t[0], ZH(14), INK); txt(r, t[1], Rm(11), INK, 2); });
     }
-    if (word.my) { c.addSpacer(6); const f = block(c, "✍️ MẸO CỦA EM", C("#fff9db")); txt(f, word.my, Rm(11), INK, nudge(info) ? 2 : 3); }
-    else if (word.f) { c.addSpacer(6); const f = block(c, "✨ BẠN CÓ BIẾT?", C("#f3f0ff")); txt(f, word.f, Rm(11), INK, nudge(info) ? 2 : 3); }
+    if (word.my) { c.addSpacer(6); const f = block(c, "✍️ MẸO CỦA EM", C("#fff9db")); txt(f, word.my, Rm(11), INK, 2); }
+    if (word.f) { c.addSpacer(6); const f = block(c, "✨ BẠN CÓ BIẾT?", C("#f3f0ff")); txt(f, word.f, Rm(11), INK, nudge(info) ? 2 : 3); }
+    else {
+      // không có fact → dùng chỗ trống cho từ liên quan / dễ nhầm / cùng họ âm
+      const rel = (word.rel || []).slice(0, word.e ? 2 : 3);
+      if (rel.length) {
+        c.addSpacer(6); const b = block(c, "🔗 TỪ LIÊN QUAN (HSK)", C("#ebfbee"));
+        rel.forEach((x) => { const r = b.addStack(); r.spacing = 6; r.centerAlignContent(); txt(r, x[0], ZH(13), INK, 1); txt(r, x[1], Rm(11), TONE[4], 1); txt(r, x[2], Rm(11), MUTED, 1); });
+      }
+      const lk = (word.look || []).slice(0, 2), fam = (word.fam || [])[0];
+      if (!word.e && (lk.length || fam)) {
+        c.addSpacer(6); const b = block(c, "👀 CHÚ Ý", C("#fff0f6"));
+        if (lk.length) txt(b, "Dễ nhầm: " + lk.map((x) => `${x[0]} ≠ ${x[1]}${x[2] ? " (" + x[2] + ")" : ""}`).join(" · "), Rm(11), INK, 1);
+        if (fam) txt(b, `Cùng họ âm ${fam[0]}: ${fam[1]}`, Rm(11), INK, 1);
+      }
+    }
+  } else if (size === "medium" && !word.e && word.rel && word.rel.length) {
+    c.addSpacer(5); const b = block(c, "🔗 TỪ LIÊN QUAN", C("#ebfbee"));
+    const r = b.addStack(); r.spacing = 8; word.rel.slice(0, 3).forEach((x) => txt(r, `${x[0]} ${x[2]}`.slice(0, 22), Rm(11), INK, 1));
   }
   c.addSpacer();
   footer(c, info, false);

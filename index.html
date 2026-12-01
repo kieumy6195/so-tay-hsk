@@ -2584,7 +2584,10 @@ window.hskWordInfo=word=>{const w=IDX[word]||{};const strip=h=>String(h).replace
     else if(x[1])s='Gồm: '+[...x[1]].map(y=>y+(RADN[y]?' ('+RADN[y]+')':HV[y]?' ('+HV[y].toUpperCase()+')':'')).join(' + ');
     return s?[c,strip(s)]:null}).filter(Boolean);
   const my=(load(MY,{})[word]||'').trim();
-  const o={hv:hvOf(word)||''};const ps=[];String(w.p||'').replace(SYLRE,m=>{ps.push([m,sylParse(m).tone||5]);return m});if(ps.length)o.ps=ps;if(w.e){o.e=w.e;o.ep=w.ep||'';o.ev=w.ev||''}if(t.length)o.t=t;if(my)o.my=my.slice(0,200);return o};
+  const o={hv:hvOf(word)||''};const ps=[];String(w.p||'').replace(SYLRE,m=>{ps.push([m,sylParse(m).tone||5]);return m});if(ps.length)o.ps=ps;if(w.e){o.e=w.e;o.ep=w.ep||'';o.ev=w.ev||''}if(t.length)o.t=t;
+  const ch=[...word].filter(c=>/[一-鿿]/.test(c));
+  const look=[];ch.forEach(c=>[...(LOOK[c]||'')].slice(0,2).forEach(x=>look.push([c,x,HV[x]||''])));if(look.length)o.look=look.slice(0,3);
+  const fam=[];ch.forEach(c=>{const x=TIP[c];if(x&&x[0]==='p'&&FAM[x[3]]){const f=[...FAM[x[3]]].filter(y=>y!==c).slice(0,4);if(f.length)fam.push([x[3],f.map(y=>y+(HV[y]?' '+HV[y]:'')).join(', ')])}});if(fam.length)o.fam=fam.slice(0,2);if(my)o.my=my.slice(0,200);return o};
 })();
 
 /* ===== Trò luyện: 👁 Mặt chữ · 🔤 Pinyin ===== */

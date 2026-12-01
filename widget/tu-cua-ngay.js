@@ -128,7 +128,7 @@ function build(word, info, size) {
   const mine = word && word.mine;
   w.url = SITE + (info && nudge(info) && info.today === 0 ? "#srs" : mine ? "#saved" : "#wotd");
   w.refreshAfterDate = new Date(Date.now() + ROTATE_MIN * 60000);
-  const label = mine ? `★ TỪ EM ĐÃ LƯU · ${word.i + 1}/${word.n}` : "今日一词 · TỪ CỦA NGÀY";
+  const label = mine ? "★ ĐÃ LƯU" : "今日一词 · TỪ CỦA NGÀY";
 
   if (size.startsWith("accessory")) {
     if (!word) { txt(w, "HSK", R(12)); return w; }
@@ -146,13 +146,13 @@ function build(word, info, size) {
   if (!word) { txt(c, "Chưa tải được từ – mở mạng rồi thử lại", Rm(12)); return w; }
 
   if (size === "small") {
-    const top = c.addStack(); pill(top, mine ? "★ Từ của em" : "今日", C("#f6efe0")); top.addSpacer();
+    const top = c.addStack(); pill(top, mine ? "★ Đã lưu" : "今日", mine ? C("#fff3bf") : C("#f6efe0")); top.addSpacer();
     c.addSpacer(5); const hr = c.addStack(); hr.centerAlignContent(); hanzi(hr, word.w, word.w.length > 2 ? 24 : 32); if (mine) { hr.addSpacer(3); txt(hr, "★", R(16), C("#f59f00")); } c.addSpacer(3);
     pinyin(c, word, 14); txt(c, word.m, R(11), INK, 2);
     c.addSpacer(); footer(c, info, true); return w;
   }
 
-  const top = c.addStack(); top.centerAlignContent(); pill(top, label, C("#f6efe0")); top.addSpacer();
+  const top = c.addStack(); top.centerAlignContent(); pill(top, label, mine ? C("#fff3bf") : C("#f6efe0")); top.addSpacer();
   const d = new Date(); txt(top, d.getDate() + "/" + (d.getMonth() + 1), Rm(10), MUTED);
   c.addSpacer(size === "large" ? 8 : 5);
   const hero = c.addStack(); hero.centerAlignContent();

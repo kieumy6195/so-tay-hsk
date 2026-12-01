@@ -224,7 +224,7 @@ function build(word, info, size) {
 
 /* từ điển gọn HSK1–4 (Hán Việt, mẹo nhớ, ví dụ, thanh điệu) – tải lại mỗi ngày */
 async function loadWords() {
-  const f = P("hsk-words-v11.json");
+  const f = P("hsk-words-v12.json");
   const fresh = fm.fileExists(f) && (Date.now() - fm.modificationDate(f).getTime() < 864e5);
   if (!fresh) {
     try { const r = new Request(SITE + "widget/words.json?t=" + Date.now()); r.timeoutInterval = 20; const t = await r.loadString(); JSON.parse(t); fm.writeString(f, t); } catch (e) {}

@@ -212,6 +212,7 @@ b,strong{font-weight:800}
   body #tu-vung .vbar2 #shuf{grid-column:span 1}
   body #tu-vung .vbar2 .vcount{grid-column:span 1;text-align:center;font-size:12px;align-self:center}
 }
+.lvNote{font-size:13.5px;color:var(--muted);margin:2px 2px 10px}.lvNote:empty{display:none}.lvNote b{color:var(--ink)}
 /* ---------- lưu từ ---------- */
 .w{position:relative}
 .svb{position:absolute;top:6px;left:6px;z-index:2;width:30px;height:30px;display:grid;place-items:center;border:0;background:transparent;color:#c9c2b4;cursor:pointer;padding:0;border-radius:50%}
@@ -1289,6 +1290,7 @@ body.cozy.school .bkTxt,body.cozy.school .tSub,body.cozy.school .shLine{color:va
     <button id="tM">🙈 Che nghĩa</button><button id="tP">🙈 Che pinyin</button><button id="shuf" data-s="Xáo">🔀 Xáo trộn</button>
     <span class="vcount" id="cnt"></span>
   </div>
+  <div class="lvNote" id="lvNote"></div>
   <div class="vgrid" id="vg"></div>
   <p class="note" style="margin-top:18px">📝 Theo <b>đề cương HSK 3.0 mới nhất</b> (CLEC công bố 11/2025, thi theo chuẩn mới từ 13/12/2026): HSK1 = 300 từ · HSK2 = +200 (tổng 500) · HSK3 = +500 (tổng 1.000) · HSK4 = +1.000 (tổng 2.000). Từ nào trùng với file từ vựng cũ của em thì có kèm câu ví dụ.</p>
 </section>
@@ -1604,7 +1606,9 @@ function draw(){
     if(!SV.length){cnt.textContent='0 từ';vg.innerHTML='<div class="xhead">Chưa lưu từ nào<small>Bấm ngôi sao trên thẻ từ (hoặc trong bảng chi tiết khi tra một từ) để lưu. Từ đã lưu sẽ hiện trên widget và vào Ôn tập ngay hôm nay.</small></div>';return}}
   else{list=order.filter(w=>(lv==='all'||w.l==lv)&&(!s||w.k.includes(s)));ext=(s&&lv==='all')?xSearch(s):[]}
   const gm=s?gSearch(q.value.trim()):[];
-  cnt.textContent=list.length+' từ'+(ext.length?` · ${ext.length} từ tra cứu`:'');
+  const CUM={1:300,2:500,3:1000,4:2000};
+  cnt.textContent=(CUM[lv]&&!s?'+'+list.length+' mới':list.length+' từ')+(ext.length?` · ${ext.length} từ tra cứu`:'');
+  const lvn=document.getElementById('lvNote');if(lvn)lvn.innerHTML=CUM[lv]&&!s?(lv==1?'<b>HSK1</b>: 300 từ đầu tiên.':`<b>HSK${lv}</b>: ${list.length} từ <b>mới</b> + ${CUM[lv-1]} từ của HSK1${lv>2?'–'+(lv-1):''} = <b>${CUM[lv]} từ</b> cần biết khi thi HSK${lv}.`):'';
   vg.innerHTML=(gm.length?`<div class="xhead gmh">Ngữ pháp liên quan</div><div class="gmatch">${gm.map(g=>`<button onclick="hskGoGram(${g[0]},${g[1]})"><span class="glv" style="--c:var(--h${g[0]})">HSK${g[0]}</span>${g[2]}</button>`).join('')}</div>`:'')+list.map(w=>`<div class="w" style="--c:${col[w.l]}">${svBtn(w.w,w.p,w.m,w.l,w.s)}<span class="lv">HSK${w.l}</span><div class="hz">${w.w}</div><div class="pin">${colorPy(w.p)}</div><div class="hv">${hvOf(w.w)}</div><div class="mn">${w.m}</div>${w.e?`<div class="exw"><div class="h">${w.e}</div><div style="color:#1c7ed6">${w.ep}</div><div style="color:var(--muted)">${w.ev}</div></div>`:''}</div>`).join('')
     +(ext.length?(lv==='saved'?'<div class="xhead">Từ ngoài HSK1–4 đã lưu</div>':`<div class="xhead">Tra cứu ngoài chương trình HSK1–4<small>Nghĩa theo từ điển CVDICT · bấm ngôi sao để lưu và ôn</small></div>`)
       +ext.map(w=>`<div class="w wx" data-x="${w[0]}|${w[1]}|${String(w[2]).replace(/"/g,'&quot;')}|${w[3]}">${svBtn(w[0],w[1],w[2],w[3])}<span class="lv">${w[3]>=7?'HSK7–9':'HSK'+w[3]}</span><div class="hz">${w[0]}</div><div class="pin">${colorPy(w[1])}</div><div class="hv">${hvOf(w[0])}</div><div class="mn">${w[2]}</div></div>`).join(''):'')

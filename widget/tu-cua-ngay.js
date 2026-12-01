@@ -104,9 +104,26 @@ const R = (s) => Font.boldRoundedSystemFont(s), Rm = (s) => Font.mediumRoundedSy
 function txt(st, s, font, color, lines) { const t = st.addText(String(s)); t.font = font; t.textColor = color || INK; if (lines) t.lineLimit = lines; t.minimumScaleFactor = 0.7; return t; }
 function pill(st, s, bg, color) { const p = st.addStack(); p.backgroundColor = bg; p.cornerRadius = 8; p.setPadding(2, 7, 2, 7); txt(p, s, R(10), color || INK); return p; }
 function stripe(w) { const row = w.addStack(); row.size = new Size(0, 5); [PINK, YEL, GRN, BLU, PINK, YEL, GRN, BLU].forEach((c) => { const s = row.addStack(); s.backgroundColor = c; s.addSpacer(); }); }
-function pinyin(st, x, size) { const r = st.addStack(); (x.ps && x.ps.length ? x.ps : [[x.p, 4]]).forEach(([s, t]) => txt(r, s, R(size), TONE[t] || TONE[4])); }
+function pinyin(st, x, size) { const r = st.addStack(); (x.ps && x.ps.length ? x.ps : [[x.p, 4]]).forEach(([s, t]) => { const p = txt(r, s, Rm(size), TONE[t] || TONE[4]); p.textOpacity = 0.85; }); }
 function block(st, label, bg) { const b = st.addStack(); b.layoutVertically(); b.backgroundColor = bg; b.cornerRadius = 12; b.setPadding(6, 9, 7, 9); const h = b.addStack(); txt(h, label, R(9), MUTED); h.addSpacer(); b.addSpacer(2); return b; }
-function hanzi(st, w, size) { const box = st.addStack(); box.backgroundColor = YEL; box.cornerRadius = 14; box.setPadding(2, 10, 4, 10); txt(box, w, ZH(size), INK, 1); }
+/* chữ Hán: ảnh vẽ sẵn bằng font LXGW WenKai (nét Khải, giống chữ viết tay trong sách); thiếu ảnh thì dùng chữ thường */
+const HZ = {};
+async function loadHz(s) {
+  const dir = P("hsk-hz"); if (!fm.fileExists(dir)) fm.createDirectory(dir, true);
+  await Promise.all([...(s || "")].map(async (ch) => {
+    const code = ch.codePointAt(0).toString(16), f = fm.joinPath(dir, code + ".png");
+    if (!fm.fileExists(f)) { try { const r = new Request(SITE + "widget/hz/" + code + ".png"); r.timeoutInterval = 10; fm.writeImage(f, await r.loadImage()); } catch (e) { return; } }
+    try { const im = fm.readImage(f); if (im) HZ[ch] = im; } catch (e) {}
+  }));
+}
+function hanzi(st, w, size) {
+  const box = st.addStack(); box.backgroundColor = YEL; box.cornerRadius = 14; box.centerAlignContent();
+  const chars = [...w];
+  if (chars.every((ch) => HZ[ch])) {
+    box.setPadding(5, 8, 5, 8);
+    chars.forEach((ch) => { const im = box.addImage(HZ[ch]); im.imageSize = new Size(size, size); im.tintColor = INK; });
+  } else { box.setPadding(2, 10, 4, 10); txt(box, w, ZH(size), INK, 1); }
+}
 
 function nudge(info) {
   if (!info) return null;
@@ -148,8 +165,8 @@ function build(word, info, size) {
   if (size === "small") {
     const top = c.addStack(); top.centerAlignContent(); pill(top, mine ? "★ Đã lưu" : "今日", mine ? C("#fff3bf") : C("#f6efe0")); top.addSpacer();
     const n = nudge(info); if (n && info.today === 0) txt(top, "●", R(10), n[1]);
-    c.addSpacer(4); hanzi(c, word.w, word.w.length > 2 ? 22 : 30); c.addSpacer(3);
-    pinyin(c, word, 13); if (word.hv) txt(c, word.hv.toUpperCase(), R(9), PUR, 1); txt(c, word.m, R(11), INK, 2);
+    c.addSpacer(4); hanzi(c, word.w, word.w.length > 3 ? 24 : word.w.length > 2 ? 28 : 36); c.addSpacer(3);
+    pinyin(c, word, 11); if (word.hv) txt(c, word.hv.toUpperCase(), R(9), PUR, 1); txt(c, word.m, R(11), INK, 2);
     c.addSpacer(); return w;
   }
 
@@ -158,9 +175,9 @@ function build(word, info, size) {
     const n = nudge(info); if (n) txt(top, n[0], R(9), n[1], 1); else { const d = new Date(); txt(top, d.getDate() + "/" + (d.getMonth() + 1), Rm(10), MUTED); }
     c.addSpacer(5);
     const row = c.addStack(); row.centerAlignContent();
-    hanzi(row, word.w, word.w.length > 3 ? 22 : word.w.length > 2 ? 26 : 30); row.addSpacer(9);
+    hanzi(row, word.w, word.w.length > 3 ? 26 : word.w.length > 2 ? 32 : 40); row.addSpacer(9);
     const cm = row.addStack(); cm.layoutVertically();
-    pinyin(cm, word, 15); if (word.hv) txt(cm, word.hv.toUpperCase(), R(9), PUR, 1); txt(cm, word.m, R(12), INK, 1);
+    pinyin(cm, word, 12); if (word.hv) txt(cm, word.hv.toUpperCase(), R(9), PUR, 1); txt(cm, word.m, R(12), INK, 1);
     row.addSpacer();
     c.addSpacer(5);
     if (word.e) {
@@ -176,10 +193,10 @@ function build(word, info, size) {
   const d = new Date(); txt(top, d.getDate() + "/" + (d.getMonth() + 1), Rm(10), MUTED);
   c.addSpacer(size === "large" ? 8 : 5);
   const hero = c.addStack(); hero.centerAlignContent();
-  hanzi(hero, word.w, word.w.length > 3 ? 30 : 40);
+  hanzi(hero, word.w, word.w.length > 3 ? 34 : word.w.length > 2 ? 42 : 50);
   hero.addSpacer(10);
   const col = hero.addStack(); col.layoutVertically();
-  pinyin(col, word, size === "large" ? 20 : 16);
+  pinyin(col, word, size === "large" ? 15 : 13);
   if (word.hv) txt(col, word.hv.toUpperCase(), R(10), PUR);
   txt(col, word.m, R(size === "large" ? 15 : 12), INK, 2);
   hero.addSpacer();
@@ -251,6 +268,7 @@ if (SHOW_SAVED && info && info.saved.length && slot % 2 === 1) {
   Object.assign(word, { mine: true, i, n: list.length });
 } else if (wotd) word = pickWotd(wotd);
 await remind(info);
+if (word && !String(config.widgetFamily || "").startsWith("accessory")) await loadHz(word.w);
 
 let STOP = false;
 /* chạy trong app Scriptable → báo tình trạng để dễ kiểm tra */

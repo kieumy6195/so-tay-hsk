@@ -15,11 +15,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;600;800&family=Mali:wght@500;600;700&family=Noto+Sans+SC:wght@400;700&family=Ma+Shan+Zheng&display=swap" rel="stylesheet">
 <style>
+@font-face{font-family:'HSK Kai';src:url(fonts/wenkai-400.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'HSK Kai';src:url(fonts/wenkai-700.woff2) format('woff2');font-weight:700;font-display:swap}
+
 :root{
   --paper:#fffdf6; --line:#dfe9f5; --margin:#f3a5a5; --ink:#2b2b3a; --muted:#6b6b80;
   --y:#fff07a; --p:#ffc2dd; --g:#b8f0c8; --b:#bfe3ff; --o:#ffd8a8;
   --h1:#ff8fa3; --h2:#ffb547; --h3:#7c83fd; --h4:#20c997; --red:#e5484d; --green:#2f9e64;
-  --zh:'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;
+  --zh:'HSK Kai','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;
 }
 *{box-sizing:border-box}
 button{color:var(--ink);-webkit-text-fill-color:currentColor}
@@ -1110,6 +1113,8 @@ body.cozy.school .warn b{color:#e03131}
 body.cozy.school .formula{background:#fff;border:2px dashed #f2c94c;box-shadow:inset 0 -10px 0 #fff7b8}
 body.cozy.school .card{background:#fff}
 body.cozy.school .bkTxt,body.cozy.school .tSub,body.cozy.school .shLine{color:var(--muted)}
+/* chữ Hán lớn: nét Khải đậm để nhớ mặt chữ */
+.shHz,.wdHz,.srsHz,.srsPeekW,.w .hz{font-weight:700}
 </style>
 </head>
 <body>

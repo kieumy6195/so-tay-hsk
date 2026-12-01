@@ -2584,7 +2584,7 @@ window.hskWordInfo=word=>{const w=IDX[word]||{};const strip=h=>String(h).replace
     else if(x[1])s='Gồm: '+[...x[1]].map(y=>y+(RADN[y]?' ('+RADN[y]+')':HV[y]?' ('+HV[y].toUpperCase()+')':'')).join(' + ');
     return s?[c,strip(s)]:null}).filter(Boolean);
   const my=(load(MY,{})[word]||'').trim();
-  const o={hv:hvOf(word)||''};if(w.e){o.e=w.e;o.ep=w.ep||'';o.ev=w.ev||''}if(t.length)o.t=t;if(my)o.my=my.slice(0,200);return o};
+  const o={hv:hvOf(word)||''};const ps=[];String(w.p||'').replace(SYLRE,m=>{ps.push([m,sylParse(m).tone||5]);return m});if(ps.length)o.ps=ps;if(w.e){o.e=w.e;o.ep=w.ep||'';o.ev=w.ev||''}if(t.length)o.t=t;if(my)o.my=my.slice(0,200);return o};
 })();
 
 /* ===== Trò luyện: 👁 Mặt chữ · 🔤 Pinyin ===== */

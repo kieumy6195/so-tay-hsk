@@ -186,6 +186,16 @@ function build(word, info, size) {
   return w;
 }
 
+/* từ điển gọn HSK1–4 (Hán Việt, mẹo nhớ, ví dụ, thanh điệu) – tải lại mỗi ngày */
+async function loadWords() {
+  const f = P("hsk-words.json");
+  const fresh = fm.fileExists(f) && (Date.now() - fm.modificationDate(f).getTime() < 864e5);
+  if (!fresh) {
+    try { const r = new Request(SITE + "widget/words.json?t=" + Date.now()); r.timeoutInterval = 20; const t = await r.loadString(); JSON.parse(t); fm.writeString(f, t); } catch (e) {}
+  }
+  try { return fm.fileExists(f) ? JSON.parse(fm.readString(f)) : null; } catch (e) { return null; }
+}
+
 /* ---------- chạy ---------- */
 const cfg = await getCfg();
 const [wotd, remote] = await Promise.all([
@@ -199,7 +209,10 @@ if (SHOW_SAVED && info && info.saved.length && slot % 2 === 1) {
   const list = info.saved.slice(0, 30);
   const i = Math.floor(slot / 2) % list.length;
   const x = list[i], full = wotd && wotd.words.find((y) => y.w === x.w);
-  word = Object.assign({}, full || {}, x, { f: full && full.f, ps: full && full.ps, mine: true, i, n: list.length });
+  const WD = await loadWords();
+  word = Object.assign({ w: x.w }, (WD && WD[x.w]) || {}, full || {});
+  for (const k in x) if (x[k] && !(Array.isArray(x[k]) && !x[k].length)) word[k] = x[k];
+  Object.assign(word, { mine: true, i, n: list.length });
 } else if (wotd) word = pickWotd(wotd);
 await remind(info);
 

@@ -14,7 +14,7 @@ b{background:#fff07a;padding:0 3px;border-radius:4px}
 textarea{position:fixed;left:-9999px;top:0;opacity:0}
 </style></head><body>
 <h1>Cài widget Sổ Tay HSK</h1>
-<p class="sub">Không cần bôi đen code — bấm nút là chép xong.</p>
+<p class="sub">Không cần bôi đen code — bấm nút là chép xong. Bản này <b>tự cập nhật</b>: sau này cô sửa widget, em không phải dán lại nữa.</p>
 <button class="btn" id="cp" disabled>Đang tải code…</button>
 <div class="msg" id="msg"></div>
 <ol>
@@ -29,7 +29,7 @@ textarea{position:fixed;left:-9999px;top:0;opacity:0}
 <textarea id="ta" readonly></textarea>
 <script>
 const b=document.getElementById('cp'),m=document.getElementById('msg'),ta=document.getElementById('ta');let code='';
-fetch('tu-cua-ngay.js?t='+Date.now()).then(r=>r.text()).then(t=>{code=t;ta.value=t;b.disabled=false;b.textContent='📋 Chép code widget'}).catch(()=>{b.textContent='Lỗi tải — mở lại trang';});
+fetch('loader.js?t='+Date.now()).then(r=>r.text()).then(t=>{code=t;ta.value=t;b.disabled=false;b.textContent='📋 Chép code widget'}).catch(()=>{b.textContent='Lỗi tải — mở lại trang';});
 b.onclick=async()=>{let ok=false;
   try{await navigator.clipboard.writeText(code);ok=true}catch(e){}
   if(!ok){try{ta.style.left='0';ta.removeAttribute('readonly');ta.focus();ta.setSelectionRange(0,code.length);ok=document.execCommand('copy');ta.setAttribute('readonly','');ta.style.left='-9999px';ta.blur()}catch(e){}}

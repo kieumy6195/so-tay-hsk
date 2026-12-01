@@ -38,6 +38,7 @@ async function getCfg() {
 }
 
 /* ---------- tải dữ liệu ---------- */
+let LAST_ERR = null;
 async function loadJSON(url, file, opts) {
   try {
     const r = new Request(url);
@@ -47,6 +48,7 @@ async function loadJSON(url, file, opts) {
     fm.writeString(P(file), JSON.stringify(j));
     return j;
   } catch (e) {
+    if (opts) LAST_ERR = String(e && e.message || e);
     return fm.fileExists(P(file)) ? JSON.parse(fm.readString(P(file))) : null;
   }
 }
@@ -195,10 +197,29 @@ if (info && info.saved.length) {
 } else if (wotd) word = pickWotd(wotd);
 await remind(info);
 
-const size = config.widgetFamily || "large";
-const widget = build(word, info, size);
-if (config.runsInWidget || config.runsInAccessoryWidget) Script.setWidget(widget);
-else if (size === "small") await widget.presentSmall();
-else if (size === "medium") await widget.presentMedium();
-else await widget.presentLarge();
+let STOP = false;
+/* chạy trong app Scriptable → báo tình trạng để dễ kiểm tra */
+if (!config.runsInWidget && !config.runsInAccessoryWidget) {
+  const a = new Alert();
+  a.title = "Sổ Tay HSK · Tình trạng";
+  a.message = !cfg ? "Chưa kết nối mã đồng bộ → widget chỉ hiện Từ của ngày."
+    : LAST_ERR ? "⚠️ Không tải được dữ liệu đồng bộ (" + LAST_ERR + ").\nĐang dùng bản lưu cũ trong máy (nếu có)."
+    : "✅ Đã kết nối (mã …" + cfg.k.slice(-4) + ")\n★ Từ đã lưu: " + (info ? info.saved.length : 0) + "\nThẻ cần ôn hôm nay: " + (info ? info.due : 0) + "\nĐã học hôm nay: " + (info ? info.today : 0)
+      + (info && !info.saved.length ? "\n\nChưa thấy từ đã lưu: mở app → ⚙️ Cài đặt → Đồng bộ → 🔄 Đồng bộ ngay, rồi chạy lại." : "");
+  a.addAction("Xem widget");
+  a.addAction(cfg ? "Đổi mã đồng bộ" : "Kết nối mã");
+  a.addCancelAction("Đóng");
+  const r = await a.presentAlert();
+  if (r === 1) { if (Keychain.contains(KC)) Keychain.remove(KC); const c = await getCfg(); if (c) { const n = new Alert(); n.title = "Đã lưu mã mới"; n.message = "Chạy lại script để kiểm tra."; n.addAction("OK"); await n.presentAlert(); } STOP = true; }
+  if (r === -1) STOP = true;
+}
+
+if (!STOP) {
+  const size = config.widgetFamily || "large";
+  const widget = build(word, info, size);
+  if (config.runsInWidget || config.runsInAccessoryWidget) Script.setWidget(widget);
+  else if (size === "small") await widget.presentSmall();
+  else if (size === "medium") await widget.presentMedium();
+  else await widget.presentLarge();
+}
 Script.complete();

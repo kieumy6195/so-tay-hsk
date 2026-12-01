@@ -2813,9 +2813,9 @@ function setStatus(s){status=s;const el=document.getElementById('syncSt');if(el)
 function statusText(){
   if(status)return status;
   if(!last)return 'Chưa đồng bộ lần nào.';
-  const d=new Date(last);return '✅ Đồng bộ lần cuối: '+d.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})+' '+d.toLocaleDateString('vi-VN');
+  const d=new Date(last);const ns=window.hskSavedList?hskSavedList().length:0;return '✅ Đồng bộ lần cuối: '+d.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})+' '+d.toLocaleDateString('vi-VN')+(ns?' · ★ '+ns+' từ đã lưu':'');
 }
-window.hskSyncSoon=()=>{if(!cfg)return;clearTimeout(timer);timer=setTimeout(()=>sync(false),4000)};
+window.hskSyncSoon=()=>{if(!cfg)return;clearTimeout(timer);timer=setTimeout(()=>sync(false),1500)};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&cfg){clearTimeout(timer);sync(false)}else if(document.visibilityState==='visible'&&cfg&&Date.now()-last>60000)sync(false)});
 window.addEventListener('online',()=>cfg&&sync(false));
 

@@ -7,7 +7,7 @@ const SITE = "https://kieumy6195.github.io/so-tay-hsk/";
 const DEF_URL = "https://script.google.com/macros/s/AKfycbwHpDeD9Sa0cqvMUVqSm2bWZPPaeTb4X3LT2Au8UMV1yw3cYevA7DfX__vBlNHKeM-c5Q/exec";
 const REMIND_HOUR = 21;          // giờ nhắc (21 = 9 giờ tối); null = tắt
 const ROTATE_MIN = 60;           // mỗi bao nhiêu phút đổi sang từ đã lưu khác
-const SHOW_SAVED = false;        // true = widget xoay vòng từ đã lưu; false = Từ của ngày (mẹo nhớ, ví dụ, fact)
+const SHOW_SAVED = true;         // true = xen kẽ: giờ chẵn Từ của ngày, giờ lẻ một từ em đã lưu (★)
 const KC = "hskSyncCode";
 const fm = FileManager.local();
 const P = (n) => fm.joinPath(fm.documentsDirectory(), n);
@@ -128,7 +128,7 @@ function build(word, info, size) {
   const mine = word && word.mine;
   w.url = SITE + (info && nudge(info) && info.today === 0 ? "#srs" : mine ? "#saved" : "#wotd");
   w.refreshAfterDate = new Date(Date.now() + ROTATE_MIN * 60000);
-  const label = mine ? `★ TỪ CỦA EM · ${word.i + 1}/${word.n}` : "今日一词 · TỪ CỦA NGÀY";
+  const label = mine ? `★ TỪ EM ĐÃ LƯU · ${word.i + 1}/${word.n}` : "今日一词 · TỪ CỦA NGÀY";
 
   if (size.startsWith("accessory")) {
     if (!word) { txt(w, "HSK", R(12)); return w; }
@@ -147,7 +147,7 @@ function build(word, info, size) {
 
   if (size === "small") {
     const top = c.addStack(); pill(top, mine ? "★ Từ của em" : "今日", C("#f6efe0")); top.addSpacer();
-    c.addSpacer(5); hanzi(c, word.w, word.w.length > 2 ? 24 : 32); c.addSpacer(3);
+    c.addSpacer(5); const hr = c.addStack(); hr.centerAlignContent(); hanzi(hr, word.w, word.w.length > 2 ? 24 : 32); if (mine) { hr.addSpacer(3); txt(hr, "★", R(16), C("#f59f00")); } c.addSpacer(3);
     pinyin(c, word, 14); txt(c, word.m, R(11), INK, 2);
     c.addSpacer(); footer(c, info, true); return w;
   }
@@ -156,7 +156,9 @@ function build(word, info, size) {
   const d = new Date(); txt(top, d.getDate() + "/" + (d.getMonth() + 1), Rm(10), MUTED);
   c.addSpacer(size === "large" ? 8 : 5);
   const hero = c.addStack(); hero.centerAlignContent();
-  hanzi(hero, word.w, size === "large" ? 40 : word.w.length > 3 ? 26 : 32); hero.addSpacer(10);
+  hanzi(hero, word.w, size === "large" ? 40 : word.w.length > 3 ? 26 : 32);
+  if (mine) { hero.addSpacer(4); txt(hero, "★", R(size === "large" ? 22 : 18), C("#f59f00")); }
+  hero.addSpacer(10);
   const col = hero.addStack(); col.layoutVertically();
   pinyin(col, word, size === "large" ? 20 : 16);
   if (word.hv) txt(col, word.hv.toUpperCase(), R(10), PUR);
@@ -170,17 +172,14 @@ function build(word, info, size) {
     if (size === "large" && word.ep) txt(ex, word.ep, Rm(11), TONE[4], 1);
     if (word.ev) txt(ex, word.ev, Rm(11), MUTED, 1);
   }
-  if (size === "large" && mine && word.list.length > 1) {
-    c.addSpacer(8);
-    const b = block(c, "★ TỪ EM ĐÃ LƯU GẦN ĐÂY", C("#fff9db"));
-    word.list.slice(0, 5).forEach((x) => { const r = b.addStack(); r.spacing = 6; txt(r, x.w, ZH(14), INK, 1); txt(r, x.p, Rm(11), TONE[4], 1); txt(r, x.m, Rm(11), MUTED, 1); });
-  } else if (size === "large") {
+  if (size === "large") {
     if (word.t && word.t.length) {
       c.addSpacer(6);
       const tp = block(c, "💡 MẸO NHỚ", C("#fffbe6"));
       word.t.slice(0, 2).forEach((t) => { const r = tp.addStack(); r.spacing = 6; txt(r, t[0], ZH(14), INK); txt(r, t[1], Rm(11), INK, 2); });
     }
-    if (word.f) { c.addSpacer(6); const f = block(c, "✨ BẠN CÓ BIẾT?", C("#f3f0ff")); txt(f, word.f, Rm(11), INK, nudge(info) ? 2 : 3); }
+    if (word.my) { c.addSpacer(6); const f = block(c, "✍️ MẸO CỦA EM", C("#fff9db")); txt(f, word.my, Rm(11), INK, nudge(info) ? 2 : 3); }
+    else if (word.f) { c.addSpacer(6); const f = block(c, "✨ BẠN CÓ BIẾT?", C("#f3f0ff")); txt(f, word.f, Rm(11), INK, nudge(info) ? 2 : 3); }
   }
   c.addSpacer();
   footer(c, info, false);
@@ -195,11 +194,12 @@ const [wotd, remote] = await Promise.all([
 ]);
 const info = study(remote && remote.data);
 let word = null;
-if (SHOW_SAVED && info && info.saved.length) {
+const slot = Math.floor((Date.now() + 7 * 3600000) / 3600000);   // theo giờ VN
+if (SHOW_SAVED && info && info.saved.length && slot % 2 === 1) {
   const list = info.saved.slice(0, 30);
-  const i = Math.floor(Date.now() / (ROTATE_MIN * 60000)) % list.length;
+  const i = Math.floor(slot / 2) % list.length;
   const x = list[i], full = wotd && wotd.words.find((y) => y.w === x.w);
-  word = Object.assign({}, full || {}, { w: x.w, p: x.p, m: x.m, mine: true, i, n: list.length, list: list.filter((_, k) => k !== i) });
+  word = Object.assign({}, full || {}, x, { f: full && full.f, ps: full && full.ps, mine: true, i, n: list.length });
 } else if (wotd) word = pickWotd(wotd);
 await remind(info);
 

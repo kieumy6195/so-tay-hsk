@@ -146,18 +146,37 @@ function build(word, info, size) {
   if (!word) { txt(c, "Chưa tải được từ – mở mạng rồi thử lại", Rm(12)); return w; }
 
   if (size === "small") {
-    const top = c.addStack(); pill(top, mine ? "★ Đã lưu" : "今日", mine ? C("#fff3bf") : C("#f6efe0")); top.addSpacer();
-    c.addSpacer(5); const hr = c.addStack(); hr.centerAlignContent(); hanzi(hr, word.w, word.w.length > 2 ? 24 : 32); if (mine) { hr.addSpacer(3); txt(hr, "★", R(16), C("#f59f00")); } c.addSpacer(3);
-    pinyin(c, word, 14); txt(c, word.m, R(11), INK, 2);
-    c.addSpacer(); footer(c, info, true); return w;
+    const top = c.addStack(); top.centerAlignContent(); pill(top, mine ? "★ Đã lưu" : "今日", mine ? C("#fff3bf") : C("#f6efe0")); top.addSpacer();
+    const n = nudge(info); if (n && info.today === 0) txt(top, "●", R(10), n[1]);
+    c.addSpacer(4); hanzi(c, word.w, word.w.length > 2 ? 22 : 30); c.addSpacer(3);
+    pinyin(c, word, 13); if (word.hv) txt(c, word.hv.toUpperCase(), R(9), PUR, 1); txt(c, word.m, R(11), INK, 2);
+    c.addSpacer(); return w;
   }
 
   const top = c.addStack(); top.centerAlignContent(); pill(top, label, mine ? C("#fff3bf") : C("#f6efe0")); top.addSpacer();
+  if (size === "medium") {
+    const n = nudge(info); if (n) txt(top, n[0], R(9), n[1], 1); else { const d = new Date(); txt(top, d.getDate() + "/" + (d.getMonth() + 1), Rm(10), MUTED); }
+    c.addSpacer(5);
+    const row = c.addStack(); row.centerAlignContent();
+    hanzi(row, word.w, word.w.length > 3 ? 22 : word.w.length > 2 ? 26 : 30); row.addSpacer(9);
+    const cm = row.addStack(); cm.layoutVertically();
+    pinyin(cm, word, 15); if (word.hv) txt(cm, word.hv.toUpperCase(), R(9), PUR, 1); txt(cm, word.m, R(12), INK, 1);
+    row.addSpacer();
+    c.addSpacer(5);
+    if (word.e) {
+      const ex = c.addStack(); ex.layoutVertically(); ex.backgroundColor = C("#eef6ff"); ex.cornerRadius = 10; ex.setPadding(4, 8, 5, 8);
+      txt(ex, word.e, ZH(12, "Regular"), INK, 1); if (word.ev) txt(ex, word.ev, Rm(10), MUTED, 1); ex.addSpacer(0);
+    } else if (word.t && word.t.length) {
+      const tp = c.addStack(); tp.layoutVertically(); tp.backgroundColor = C("#fffbe6"); tp.cornerRadius = 10; tp.setPadding(4, 8, 5, 8);
+      word.t.slice(0, 2).forEach((t) => { const r = tp.addStack(); r.spacing = 5; txt(r, t[0], ZH(11), INK); txt(r, t[1], Rm(10), INK, 1); });
+    }
+    c.addSpacer();
+    return w;
+  }
   const d = new Date(); txt(top, d.getDate() + "/" + (d.getMonth() + 1), Rm(10), MUTED);
   c.addSpacer(size === "large" ? 8 : 5);
   const hero = c.addStack(); hero.centerAlignContent();
-  hanzi(hero, word.w, size === "large" ? 40 : word.w.length > 3 ? 26 : 32);
-  if (mine) { hero.addSpacer(4); txt(hero, "★", R(size === "large" ? 22 : 18), C("#f59f00")); }
+  hanzi(hero, word.w, word.w.length > 3 ? 30 : 40);
   hero.addSpacer(10);
   const col = hero.addStack(); col.layoutVertically();
   pinyin(col, word, size === "large" ? 20 : 16);
@@ -205,7 +224,7 @@ function build(word, info, size) {
 
 /* từ điển gọn HSK1–4 (Hán Việt, mẹo nhớ, ví dụ, thanh điệu) – tải lại mỗi ngày */
 async function loadWords() {
-  const f = P("hsk-words-v2.json");
+  const f = P("hsk-words-v3.json");
   const fresh = fm.fileExists(f) && (Date.now() - fm.modificationDate(f).getTime() < 864e5);
   if (!fresh) {
     try { const r = new Request(SITE + "widget/words.json?t=" + Date.now()); r.timeoutInterval = 20; const t = await r.loadString(); JSON.parse(t); fm.writeString(f, t); } catch (e) {}

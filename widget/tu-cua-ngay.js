@@ -7,6 +7,7 @@ const SITE = "https://kieumy6195.github.io/so-tay-hsk/";
 const DEF_URL = "https://script.google.com/macros/s/AKfycbwHpDeD9Sa0cqvMUVqSm2bWZPPaeTb4X3LT2Au8UMV1yw3cYevA7DfX__vBlNHKeM-c5Q/exec";
 const REMIND_HOUR = 21;          // giờ nhắc (21 = 9 giờ tối); null = tắt
 const ROTATE_MIN = 60;           // mỗi bao nhiêu phút đổi sang từ đã lưu khác
+const SHOW_SAVED = false;        // true = widget xoay vòng từ đã lưu; false = Từ của ngày (mẹo nhớ, ví dụ, fact)
 const KC = "hskSyncCode";
 const fm = FileManager.local();
 const P = (n) => fm.joinPath(fm.documentsDirectory(), n);
@@ -162,7 +163,7 @@ function build(word, info, size) {
   txt(col, word.m, R(size === "large" ? 15 : 12), INK, 2);
   hero.addSpacer();
 
-  if (word.e && (size === "large" || !info)) {
+  if (word.e) {
     c.addSpacer(size === "large" ? 9 : 6);
     const ex = block(c, "VÍ DỤ", C("#eef6ff"));
     txt(ex, word.e, ZH(size === "large" ? 15 : 13, "Regular"), INK, 1);
@@ -173,8 +174,13 @@ function build(word, info, size) {
     c.addSpacer(8);
     const b = block(c, "★ TỪ EM ĐÃ LƯU GẦN ĐÂY", C("#fff9db"));
     word.list.slice(0, 5).forEach((x) => { const r = b.addStack(); r.spacing = 6; txt(r, x.w, ZH(14), INK, 1); txt(r, x.p, Rm(11), TONE[4], 1); txt(r, x.m, Rm(11), MUTED, 1); });
-  } else if (size === "large" && word.f) {
-    c.addSpacer(6); const f = block(c, "BẠN CÓ BIẾT?", C("#f3f0ff")); txt(f, word.f, Rm(11), INK, 3);
+  } else if (size === "large") {
+    if (word.t && word.t.length) {
+      c.addSpacer(6);
+      const tp = block(c, "💡 MẸO NHỚ", C("#fffbe6"));
+      word.t.slice(0, 2).forEach((t) => { const r = tp.addStack(); r.spacing = 6; txt(r, t[0], ZH(14), INK); txt(r, t[1], Rm(11), INK, 2); });
+    }
+    if (word.f) { c.addSpacer(6); const f = block(c, "✨ BẠN CÓ BIẾT?", C("#f3f0ff")); txt(f, word.f, Rm(11), INK, nudge(info) ? 2 : 3); }
   }
   c.addSpacer();
   footer(c, info, false);
@@ -189,7 +195,7 @@ const [wotd, remote] = await Promise.all([
 ]);
 const info = study(remote && remote.data);
 let word = null;
-if (info && info.saved.length) {
+if (SHOW_SAVED && info && info.saved.length) {
   const list = info.saved.slice(0, 30);
   const i = Math.floor(Date.now() / (ROTATE_MIN * 60000)) % list.length;
   const x = list[i], full = wotd && wotd.words.find((y) => y.w === x.w);
@@ -205,7 +211,7 @@ if (!config.runsInWidget && !config.runsInAccessoryWidget) {
   a.message = !cfg ? "Chưa kết nối mã đồng bộ → widget chỉ hiện Từ của ngày."
     : LAST_ERR ? "⚠️ Không tải được dữ liệu đồng bộ (" + LAST_ERR + ").\nĐang dùng bản lưu cũ trong máy (nếu có)."
     : "✅ Đã kết nối (mã …" + cfg.k.slice(-4) + ")\n★ Từ đã lưu: " + (info ? info.saved.length : 0) + "\nThẻ cần ôn hôm nay: " + (info ? info.due : 0) + "\nĐã học hôm nay: " + (info ? info.today : 0)
-      + (info && !info.saved.length ? "\n\nChưa thấy từ đã lưu: mở app → ⚙️ Cài đặt → Đồng bộ → 🔄 Đồng bộ ngay, rồi chạy lại." : "");
+      + (SHOW_SAVED && info && !info.saved.length ? "\n\nChưa thấy từ đã lưu: mở app → ⚙️ Cài đặt → Đồng bộ → 🔄 Đồng bộ ngay, rồi chạy lại." : "");
   a.addAction("Xem widget");
   a.addAction(cfg ? "Đổi mã đồng bộ" : "Kết nối mã");
   a.addCancelAction("Đóng");

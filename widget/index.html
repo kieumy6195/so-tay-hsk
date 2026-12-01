@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cài widget Sổ Tay HSK</title>
+<style>
+body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:#fffdf6;color:#2b2b3a;padding:22px 18px 40px;line-height:1.5}
+h1{font-size:22px;margin:0 0 4px}.sub{color:#8a7f70;margin:0 0 18px;font-size:15px}
+.btn{display:block;width:100%;border:0;border-radius:16px;padding:16px;font-size:18px;font-weight:700;background:#ffd43b;color:#2b2b3a;box-shadow:0 4px 0 #e0b800;cursor:pointer}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #e0b800}
+.btn.ok{background:#b8f0c8;box-shadow:0 4px 0 #2f9e44}
+.msg{min-height:22px;margin:10px 2px 18px;font-size:15px;font-weight:600}
+ol{padding-left:22px;margin:0}li{margin-bottom:12px;font-size:16px}
+b{background:#fff07a;padding:0 3px;border-radius:4px}
+textarea{position:fixed;left:-9999px;top:0;opacity:0}
+</style></head><body>
+<h1>Cài widget Sổ Tay HSK</h1>
+<p class="sub">Không cần bôi đen code — bấm nút là chép xong.</p>
+<button class="btn" id="cp" disabled>Đang tải code…</button>
+<div class="msg" id="msg"></div>
+<ol>
+<li>Bấm nút vàng ở trên → thấy <b>"Đã chép ✓"</b>.</li>
+<li>Mở <b>Scriptable</b> → bấm dấu <b>+</b> (góc trên phải) để tạo script mới.</li>
+<li>Chạm vào vùng trống → chọn <b>Dán</b> (Paste).</li>
+<li>Bấm vào tên script ở trên cùng, đổi thành <b>Sổ Tay HSK</b> → bấm <b>Done</b>.</li>
+<li>Bấm <b>▶️</b> chạy thử → dán <b>mã đồng bộ</b> (app → Tổng quan → Đồng bộ → 📋 Mã cho máy khác) → <b>Kết nối</b> → cho phép thông báo.</li>
+<li>Ra màn hình chính → chạm giữ widget cũ → <b>Sửa tiện ích</b> → ô <b>Script</b> chọn <b>Sổ Tay HSK</b>.</li>
+</ol>
+<p class="sub" style="margin-top:14px">Script cũ có thể xoá sau khi widget mới chạy ổn.</p>
+<textarea id="ta" readonly></textarea>
+<script>
+const b=document.getElementById('cp'),m=document.getElementById('msg'),ta=document.getElementById('ta');let code='';
+fetch('tu-cua-ngay.js?t='+Date.now()).then(r=>r.text()).then(t=>{code=t;ta.value=t;b.disabled=false;b.textContent='📋 Chép code widget'}).catch(()=>{b.textContent='Lỗi tải — mở lại trang';});
+b.onclick=async()=>{let ok=false;
+  try{await navigator.clipboard.writeText(code);ok=true}catch(e){}
+  if(!ok){try{ta.style.left='0';ta.removeAttribute('readonly');ta.focus();ta.setSelectionRange(0,code.length);ok=document.execCommand('copy');ta.setAttribute('readonly','');ta.style.left='-9999px';ta.blur()}catch(e){}}
+  if(ok){b.textContent='Đã chép ✓';b.classList.add('ok');m.textContent='Giờ mở Scriptable và làm tiếp bước 2 nhé.';}
+  else m.textContent='Chưa chép được — thử bấm lại lần nữa.';};
+</script>
+</body></html>

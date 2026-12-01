@@ -1,124 +1,202 @@
-// Sổ Tay HSK · Widget "Từ của ngày" (app Scriptable)
-// Cỡ: nhỏ / vừa / lớn + màn hình khóa. Chạm vào widget → mở thẻ đầy đủ.
+// Sổ Tay HSK · Widget (app Scriptable)
+// - Có từ đã lưu (★) trong app → widget xoay vòng các từ đó; chưa có → hiện "Từ của ngày".
+// - Dòng nhắc học: số thẻ cần ôn hôm nay, chuỗi ngày học; tối chưa học thì nhắc.
+// - Thông báo nhắc học lúc REMIND_HOUR nếu hôm đó chưa học (đặt null để tắt).
+// Cài lần đầu: mở script trong Scriptable → dán "mã cho máy khác" (app → Tổng quan → Đồng bộ → 📋 Mã cho máy khác).
 const SITE = "https://kieumy6195.github.io/so-tay-hsk/";
+const DEF_URL = "https://script.google.com/macros/s/AKfycbwHpDeD9Sa0cqvMUVqSm2bWZPPaeTb4X3LT2Au8UMV1yw3cYevA7DfX__vBlNHKeM-c5Q/exec";
+const REMIND_HOUR = 21;          // giờ nhắc (21 = 9 giờ tối); null = tắt
+const ROTATE_MIN = 60;           // mỗi bao nhiêu phút đổi sang từ đã lưu khác
+const KC = "hskSyncCode";
 const fm = FileManager.local();
-const cache = fm.joinPath(fm.documentsDirectory(), "hsk-wotd.json");
+const P = (n) => fm.joinPath(fm.documentsDirectory(), n);
 
-async function load() {
+/* ---------- mã đồng bộ ---------- */
+function parseCode(raw) {
+  raw = (raw || "").replace(/[\s​-‍﻿]/g, "");
+  const m = raw.match(/HSKSYNC1:([A-Za-z0-9+/=_-]+)/);
+  if (m) { const c = JSON.parse(atob(m[1].replace(/-/g, "+").replace(/_/g, "/"))); if (c.u && c.k) return c; }
+  if (/^[A-Za-z0-9_-]{16,64}$/.test(raw)) return { u: DEF_URL, k: raw };
+  return null;
+}
+function atob(s) { return Data.fromBase64String(s).toRawString(); }
+async function getCfg() {
+  const p = args.widgetParameter && parseCode(args.widgetParameter);
+  if (p) return p;
+  if (Keychain.contains(KC)) { try { return JSON.parse(Keychain.get(KC)); } catch (e) {} }
+  if (config.runsInWidget || config.runsInAccessoryWidget) return null;
+  const a = new Alert();
+  a.title = "Kết nối với Sổ Tay HSK";
+  a.message = "Dán mã đồng bộ để widget hiện từ em đã lưu và nhắc ôn bài.\n(App → Tổng quan → Đồng bộ → 📋 Mã cho máy khác)";
+  a.addTextField("HSKSYNC1:… hoặc mã ngắn");
+  a.addAction("Kết nối"); a.addCancelAction("Bỏ qua");
+  if (await a.presentAlert() === -1) return null;
+  const c = parseCode(a.textFieldValue(0));
+  if (!c) { const e = new Alert(); e.title = "Mã không hợp lệ"; e.message = "Kiểm tra đã dán đủ mã chưa rồi chạy lại script."; e.addAction("OK"); await e.presentAlert(); return null; }
+  Keychain.set(KC, JSON.stringify(c));
+  return c;
+}
+
+/* ---------- tải dữ liệu ---------- */
+async function loadJSON(url, file, opts) {
   try {
-    const j = await new Request(SITE + "wotd.json?t=" + Date.now()).loadJSON();
-    fm.writeString(cache, JSON.stringify(j));
+    const r = new Request(url);
+    if (opts) { r.method = "POST"; r.body = JSON.stringify(opts); r.headers = { "Content-Type": "text/plain;charset=utf-8" }; r.timeoutInterval = 20; }
+    const j = await r.loadJSON();
+    if (opts && !j.ok) throw new Error(j.err || "lỗi");
+    fm.writeString(P(file), JSON.stringify(j));
     return j;
   } catch (e) {
-    return fm.fileExists(cache) ? JSON.parse(fm.readString(cache)) : null;
+    return fm.fileExists(P(file)) ? JSON.parse(fm.readString(P(file))) : null;
   }
 }
-function pick(d) {
+const J = (s, d) => { try { return JSON.parse(s) || d; } catch (e) { return d; } };
+const dk = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+
+function study(data) {
+  if (!data) return null;
+  const S = J(data["hskSRS.v1"], null);
+  const saved = Object.values(J(data.hskSaved, {})).filter((x) => !x.del).sort((a, b) => b.at - a.at);
+  if (!S) return { saved, due: 0, today: 0, streak: 0, newLeft: 0 };
+  const end = new Date(); end.setHours(24, 0, 0, 0);
+  let due = 0; for (const k in S.c || {}) if (S.c[k].due < +end) due++;
+  const cfgN = (S.cfg && S.cfg.nNew) || 15, nd = S.nd || {};
+  const newLeft = nd.d === new Date().toDateString() ? Math.max(0, cfgN + (nd.b || 0) - (nd.n || 0)) : cfgN;
+  const log = S.log || {}, today = log[dk(new Date())] || 0;
+  const used = new Set((J(data.hskShield, {}).used) || []);
+  let d = new Date(); if (!today) d.setDate(d.getDate() - 1);
+  let streak = 0, g = 0;
+  while (g++ < 3000) { const k = dk(d); if (log[k] || used.has(k)) { streak += log[k] ? 1 : 0; d.setDate(d.getDate() - 1); } else break; }
+  return { saved, due, today, streak, newLeft };
+}
+function pickWotd(d) {
   const [y, m, dd] = d.start.split("-").map(Number);
   const a = new Date(y, m - 1, dd), n = new Date(); n.setHours(0, 0, 0, 0);
   const k = Math.round((n - a) / 864e5), N = d.words.length;
   return d.words[((k % N) + N) % N];
 }
 
-/* màu giống app */
+/* ---------- nhắc học ---------- */
+async function remind(info) {
+  if (REMIND_HOUR == null || !info) return;
+  const id = "hsk-remind";
+  Notification.removePending([id]);
+  if (info.today > 0) return;
+  const at = new Date(); at.setHours(REMIND_HOUR, 0, 0, 0);
+  if (at <= new Date()) return;
+  const n = new Notification();
+  n.identifier = id; n.title = "Sổ Tay HSK";
+  n.body = info.streak ? `Hôm nay chưa ôn bài — đừng để mất chuỗi ${info.streak} ngày nhé! ${info.due ? info.due + " thẻ đang chờ." : ""}` : `Hôm nay mình học vài thẻ nhé! ${info.due ? info.due + " thẻ đang chờ ôn." : ""}`;
+  n.openURL = SITE + "#srs"; n.setTriggerDate(at);
+  await n.schedule();
+}
+
+/* ---------- giao diện ---------- */
 const C = (h) => new Color(h);
-const PAPER = C("#fffdf6"), INK = C("#2b2b3a"), MUTED = C("#8a7f70"), LINE = C("#e6dac3");
-const YEL = C("#fff07a"), PINK = C("#ffc2dd"), GRN = C("#b8f0c8"), BLU = C("#bfe3ff"), PUR = C("#7048e8");
+const PAPER = C("#fffdf6"), INK = C("#2b2b3a"), MUTED = C("#8a7f70");
+const YEL = C("#fff07a"), PINK = C("#ffc2dd"), GRN = C("#b8f0c8"), BLU = C("#bfe3ff"), PUR = C("#7048e8"), RED = C("#e03131"), OKC = C("#2f9e44");
 const TONE = { 1: C("#e03131"), 2: C("#e8590c"), 3: C("#2f9e44"), 4: C("#1c7ed6"), 5: C("#868e96") };
 const ZH = (s, w = "Semibold") => new Font("PingFangSC-" + w, s);
 const R = (s) => Font.boldRoundedSystemFont(s), Rm = (s) => Font.mediumRoundedSystemFont(s);
+function txt(st, s, font, color, lines) { const t = st.addText(String(s)); t.font = font; t.textColor = color || INK; if (lines) t.lineLimit = lines; t.minimumScaleFactor = 0.7; return t; }
+function pill(st, s, bg, color) { const p = st.addStack(); p.backgroundColor = bg; p.cornerRadius = 8; p.setPadding(2, 7, 2, 7); txt(p, s, R(10), color || INK); return p; }
+function stripe(w) { const row = w.addStack(); row.size = new Size(0, 5); [PINK, YEL, GRN, BLU, PINK, YEL, GRN, BLU].forEach((c) => { const s = row.addStack(); s.backgroundColor = c; s.addSpacer(); }); }
+function pinyin(st, x, size) { const r = st.addStack(); (x.ps && x.ps.length ? x.ps : [[x.p, 4]]).forEach(([s, t]) => txt(r, s, R(size), TONE[t] || TONE[4])); }
+function block(st, label, bg) { const b = st.addStack(); b.layoutVertically(); b.backgroundColor = bg; b.cornerRadius = 12; b.setPadding(6, 9, 7, 9); const h = b.addStack(); txt(h, label, R(9), MUTED); h.addSpacer(); b.addSpacer(2); return b; }
+function hanzi(st, w, size) { const box = st.addStack(); box.backgroundColor = YEL; box.cornerRadius = 14; box.setPadding(2, 10, 4, 10); txt(box, w, ZH(size), INK, 1); }
 
-function txt(st, s, font, color, lines) {
-  const t = st.addText(s); t.font = font; t.textColor = color || INK;
-  if (lines) t.lineLimit = lines; t.minimumScaleFactor = 0.75; return t;
+function nudge(info) {
+  if (!info) return null;
+  const h = new Date().getHours(), todo = info.due + info.newLeft;
+  if (info.today > 0 && info.due === 0) return [`✓ Xong bài hôm nay${info.streak ? " · chuỗi " + info.streak + " ngày" : ""}`, OKC];
+  if (info.today === 0 && h >= 19) return [`Chưa học hôm nay!${info.streak ? " Giữ chuỗi " + info.streak + " ngày" : ""}`, RED];
+  if (todo > 0) return [`Còn ${info.due} thẻ ôn${info.newLeft ? " + " + info.newLeft + " từ mới" : ""}${info.streak ? " · chuỗi " + info.streak : ""}`, INK];
+  return null;
 }
-function pill(st, s, bg, color) {
-  const p = st.addStack(); p.backgroundColor = bg; p.cornerRadius = 8; p.setPadding(2, 7, 2, 7);
-  txt(p, s, R(10), color || INK); return p;
-}
-function stripe(w) {
-  const row = w.addStack(); row.size = new Size(0, 5);
-  [PINK, YEL, GRN, BLU, PINK, YEL, GRN, BLU].forEach((c) => { const s = row.addStack(); s.backgroundColor = c; s.addSpacer(); });
-}
-function pinyin(st, x, size) {
-  const r = st.addStack(); r.spacing = 0;
-  (x.ps && x.ps.length ? x.ps : [[x.p, 5]]).forEach(([s, t]) => txt(r, s, R(size), TONE[t]));
-}
-function block(st, label, bg) {
-  const b = st.addStack(); b.layoutVertically(); b.backgroundColor = bg; b.cornerRadius = 12; b.setPadding(6, 9, 7, 9);
-  const h = b.addStack(); txt(h, label, R(9), MUTED); h.addSpacer(); b.addSpacer(2); return b;
-}
-function hanzi(st, x, size) {
-  const box = st.addStack(); box.backgroundColor = YEL; box.cornerRadius = 14; box.setPadding(2, 10, 4, 10);
-  txt(box, x.w, ZH(size), INK, 1);
-}
-function header(st, compact) {
-  const top = st.addStack(); top.centerAlignContent();
-  pill(top, compact ? "今日" : "今日一词 · TỪ CỦA NGÀY", C("#f6efe0"));
-  top.addSpacer();
-  const n = new Date(); txt(top, n.getDate() + "/" + (n.getMonth() + 1), Rm(10), MUTED);
+function footer(c, info, small) {
+  const n = nudge(info); if (!n) return;
+  c.addSpacer(small ? 4 : 6);
+  const f = c.addStack(); f.backgroundColor = n[1] === RED ? C("#ffe3e3") : n[1] === OKC ? C("#ebfbee") : C("#f6efe0");
+  f.cornerRadius = 9; f.setPadding(3, 8, 3, 8); txt(f, n[0], R(small ? 9 : 11), n[1], 1); f.addSpacer();
 }
 
-function build(d, size) {
+function build(word, info, size) {
   const w = new ListWidget();
-  w.url = SITE + "#wotd";
-  const tmr = new Date(); tmr.setHours(24, 0, 5, 0); w.refreshAfterDate = tmr;
+  const mine = word && word.mine;
+  w.url = SITE + (info && nudge(info) && info.today === 0 ? "#srs" : mine ? "#saved" : "#wotd");
+  w.refreshAfterDate = new Date(Date.now() + ROTATE_MIN * 60000);
+  const label = mine ? `★ TỪ CỦA EM · ${word.i + 1}/${word.n}` : "今日一词 · TỪ CỦA NGÀY";
 
-  if (size.startsWith("accessory")) {               // màn hình khóa
-    if (!d) { txt(w, "HSK", R(12)); return w; }
-    const x = pick(d);
-    if (size === "accessoryInline") { txt(w, `${x.w} ${x.p} · ${x.m}`, Rm(12)); return w; }
-    if (size === "accessoryCircular") { w.addAccessoryWidgetBackground = true; txt(w, x.w, ZH(x.w.length > 2 ? 14 : 20), Color.white(), 1).centerAlignText(); return w; }
-    const r = w.addStack(); r.centerAlignContent(); txt(r, x.w, ZH(22), Color.white(), 1); r.addSpacer(6); txt(r, x.p, R(13), Color.white());
-    txt(w, x.m, Rm(12), Color.white(), 1); txt(w, x.e, ZH(11, "Regular"), Color.white(), 1);
+  if (size.startsWith("accessory")) {
+    if (!word) { txt(w, "HSK", R(12)); return w; }
+    if (size === "accessoryInline") { const n = nudge(info); txt(w, n && info.today === 0 ? n[0] : `${word.w} ${word.p} · ${word.m}`, Rm(12)); return w; }
+    if (size === "accessoryCircular") { w.addAccessoryWidgetBackground = true; txt(w, word.w, ZH(word.w.length > 2 ? 14 : 20), Color.white(), 1).centerAlignText(); return w; }
+    const r = w.addStack(); r.centerAlignContent(); txt(r, word.w, ZH(22), Color.white(), 1); r.addSpacer(6); txt(r, word.p, R(13), Color.white());
+    txt(w, word.m, Rm(12), Color.white(), 1);
+    const n = nudge(info); if (n) txt(w, n[0], Rm(11), Color.white(), 1); else if (word.e) txt(w, word.e, ZH(11, "Regular"), Color.white(), 1);
     return w;
   }
 
   w.backgroundColor = PAPER; w.setPadding(0, 0, 0, 0);
   stripe(w);
-  const c = w.addStack(); c.layoutVertically(); c.setPadding(9, 13, 11, 13);
-  if (!d) { txt(c, "Chưa tải được từ – mở mạng rồi thử lại", Rm(12)); return w; }
-  const x = pick(d);
+  const c = w.addStack(); c.layoutVertically(); c.setPadding(9, 13, 10, 13);
+  if (!word) { txt(c, "Chưa tải được từ – mở mạng rồi thử lại", Rm(12)); return w; }
 
   if (size === "small") {
-    header(c, true); c.addSpacer(6);
-    hanzi(c, x, x.w.length > 2 ? 26 : 34); c.addSpacer(4);
-    pinyin(c, x, 15); txt(c, x.m, R(12), INK, 2);
-    c.addSpacer(); return w;
+    const top = c.addStack(); pill(top, mine ? "★ Từ của em" : "今日", C("#f6efe0")); top.addSpacer();
+    c.addSpacer(5); hanzi(c, word.w, word.w.length > 2 ? 24 : 32); c.addSpacer(3);
+    pinyin(c, word, 14); txt(c, word.m, R(11), INK, 2);
+    c.addSpacer(); footer(c, info, true); return w;
   }
 
-  header(c, false); c.addSpacer(size === "large" ? 8 : 6);
+  const top = c.addStack(); top.centerAlignContent(); pill(top, label, C("#f6efe0")); top.addSpacer();
+  const d = new Date(); txt(top, d.getDate() + "/" + (d.getMonth() + 1), Rm(10), MUTED);
+  c.addSpacer(size === "large" ? 8 : 5);
   const hero = c.addStack(); hero.centerAlignContent();
-  hanzi(hero, x, size === "large" ? 40 : 34); hero.addSpacer(10);
+  hanzi(hero, word.w, size === "large" ? 40 : word.w.length > 3 ? 26 : 32); hero.addSpacer(10);
   const col = hero.addStack(); col.layoutVertically();
-  pinyin(col, x, size === "large" ? 20 : 17);
-  txt(col, x.hv.toUpperCase(), R(10), PUR);
-  txt(col, x.m, R(size === "large" ? 15 : 13), INK, 2);
+  pinyin(col, word, size === "large" ? 20 : 16);
+  if (word.hv) txt(col, word.hv.toUpperCase(), R(10), PUR);
+  txt(col, word.m, R(size === "large" ? 15 : 12), INK, 2);
   hero.addSpacer();
 
-  c.addSpacer(size === "large" ? 9 : 6);
-  const ex = block(c, "VÍ DỤ", C("#eef6ff"));
-  txt(ex, x.e, ZH(size === "large" ? 15 : 13, "Regular"), INK, 1);
-  if (size === "large") txt(ex, x.ep, Rm(11), TONE[4], 1);
-  txt(ex, x.ev, Rm(11), MUTED, 1);
-
-  if (size === "large") {
-    if (x.t && x.t.length) {
-      c.addSpacer(6);
-      const tp = block(c, "💡 MẸO NHỚ", C("#fffbe6"));
-      x.t.slice(0, 2).forEach((t) => { const r = tp.addStack(); r.spacing = 6; txt(r, t[0], ZH(14), INK); txt(r, t[1], Rm(11), INK, 2); });
-    }
-    c.addSpacer(6);
-    const f = block(c, "✨ BẠN CÓ BIẾT?", C("#f3f0ff"));
-    txt(f, x.f, Rm(11), INK, 3);
+  if (word.e && (size === "large" || !info)) {
+    c.addSpacer(size === "large" ? 9 : 6);
+    const ex = block(c, "VÍ DỤ", C("#eef6ff"));
+    txt(ex, word.e, ZH(size === "large" ? 15 : 13, "Regular"), INK, 1);
+    if (size === "large" && word.ep) txt(ex, word.ep, Rm(11), TONE[4], 1);
+    if (word.ev) txt(ex, word.ev, Rm(11), MUTED, 1);
+  }
+  if (size === "large" && mine && word.list.length > 1) {
+    c.addSpacer(8);
+    const b = block(c, "★ TỪ EM ĐÃ LƯU GẦN ĐÂY", C("#fff9db"));
+    word.list.slice(0, 5).forEach((x) => { const r = b.addStack(); r.spacing = 6; txt(r, x.w, ZH(14), INK, 1); txt(r, x.p, Rm(11), TONE[4], 1); txt(r, x.m, Rm(11), MUTED, 1); });
+  } else if (size === "large" && word.f) {
+    c.addSpacer(6); const f = block(c, "BẠN CÓ BIẾT?", C("#f3f0ff")); txt(f, word.f, Rm(11), INK, 3);
   }
   c.addSpacer();
+  footer(c, info, false);
   return w;
 }
 
-const data = await load();
+/* ---------- chạy ---------- */
+const cfg = await getCfg();
+const [wotd, remote] = await Promise.all([
+  loadJSON(SITE + "wotd.json?t=" + Date.now(), "hsk-wotd.json"),
+  cfg ? loadJSON(cfg.u, "hsk-sync.json", { action: "get", key: cfg.k }) : Promise.resolve(null),
+]);
+const info = study(remote && remote.data);
+let word = null;
+if (info && info.saved.length) {
+  const list = info.saved.slice(0, 30);
+  const i = Math.floor(Date.now() / (ROTATE_MIN * 60000)) % list.length;
+  const x = list[i], full = wotd && wotd.words.find((y) => y.w === x.w);
+  word = Object.assign({}, full || {}, { w: x.w, p: x.p, m: x.m, mine: true, i, n: list.length, list: list.filter((_, k) => k !== i) });
+} else if (wotd) word = pickWotd(wotd);
+await remind(info);
+
 const size = config.widgetFamily || "large";
-const widget = build(data, size);
+const widget = build(word, info, size);
 if (config.runsInWidget || config.runsInAccessoryWidget) Script.setWidget(widget);
 else if (size === "small") await widget.presentSmall();
 else if (size === "medium") await widget.presentMedium();

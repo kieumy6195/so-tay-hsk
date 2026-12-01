@@ -199,6 +199,19 @@ b,strong{font-weight:800}
   body section.page>h2.title .zh{font-size:.9em}
   body section.page>p.sub{font-size:13.5px;margin:2px 0 10px;line-height:1.45}
 }
+/* ---------- lưu từ ---------- */
+.w{position:relative}
+.svb{position:absolute;top:6px;left:6px;z-index:2;width:30px;height:30px;display:grid;place-items:center;border:0;background:transparent;color:#c9c2b4;cursor:pointer;padding:0;border-radius:50%}
+.svb svg{fill:transparent;transition:transform .15s}
+.svb.on{color:#f59f00}.svb.on svg{fill:#ffd43b}
+.svb:active svg{transform:scale(1.3)}
+.w:has(.svb) .hz{padding-left:22px}
+.svb.shSv{position:static;width:auto;height:auto;display:inline-flex;gap:5px;align-items:center;margin-top:6px;border:1.5px solid #e9ecef;border-radius:99px;padding:3px 12px 3px 8px;color:var(--muted);font:inherit;font-size:13.5px;font-weight:600;background:#fff}
+.svb.shSv.on{color:#e67700;border-color:#ffd43b;background:#fff9db}
+.svb.shSv.on span:after{content:" ✓"}
+#svToast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:99;background:#2b2b3a;color:#fff;font-size:14px;border-radius:14px;padding:9px 14px;max-width:88vw;text-align:center;transition:.25s;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+#svToast.on{opacity:1;transform:translate(-50%,0)}
+#svToast .zh{color:#ffd43b}
 .l3{--c:var(--h3);--c2:#4c52c9}.l4{--c:var(--h4);--c2:#0ca678}
 .formula{display:block;background:repeating-linear-gradient(-45deg,#fffbe0 0 10px,#fff6c7 10px 20px);border:2px solid #f0d86a;
   border-radius:8px;padding:8px 12px;margin:8px 0;font-weight:700;font-size:16.5px}
@@ -1258,7 +1271,7 @@ body.cozy.school .bkTxt,body.cozy.school .tSub,body.cozy.school .shLine{color:va
   <h2 class="title"><span class="zh">词汇</span>Từ vựng</h2>
   <p class="sub">Bấm vào thẻ để xem ví dụ, mẹo nhớ chữ và ghi mẹo của riêng em. Bật "Che nghĩa" để tự kiểm tra.</p>
   <div class="vbar">
-    <button data-lv="all" class="on">Tất cả</button><button data-lv="1">🌸 HSK1</button><button data-lv="2">🍊 HSK2</button><button data-lv="3">💜 HSK3</button><button data-lv="4">🍀 HSK4</button>
+    <button data-lv="all" class="on">Tất cả</button><button data-lv="1">🌸 HSK1</button><button data-lv="2">🍊 HSK2</button><button data-lv="3">💜 HSK3</button><button data-lv="4">🍀 HSK4</button><button data-lv="saved" id="svChip">★ Đã lưu</button>
     <input id="q" placeholder="Tìm chữ Hán / pinyin / nghĩa… (vd: hao, đi, 学)">
     <button id="tM">🙈 Che nghĩa</button><button id="tP">🙈 Che pinyin</button><button id="shuf">🔀 Xáo trộn</button>
     <span class="vcount" id="cnt"></span>
@@ -1560,6 +1573,9 @@ function xSearch(s){
   const rank=a=>(a.z===q.value.trim()?0:strip(a[1])===s?1:a.k.startsWith(s)?2:3)*10+a[3];
   return hit.sort((x,y)=>rank(x)-rank(y)).slice(0,60);
 }
+const svKey=w=>w.w+'|'+w.p+(w.s?'#'+w.s:'');
+const STAR='<svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 3.2l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.6l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+function svBtn(w,p,m,l,sv){const k=w+'|'+p+(sv?'#'+sv:'');return `<button class="svb${window.hskIsSaved&&hskIsSaved(k)?' on':''}" data-sv="${k}" data-w="${w}" data-p="${p}" data-m="${String(m).replace(/"/g,'&quot;')}" data-l="${l||0}" aria-label="Lưu từ">${STAR}</button>`}
 const ALL=[...V1.map(w=>({...w,l:1})),...V2.map(w=>({...w,l:2})),...V3.map(w=>({...w,l:3})),...V4.map(w=>({...w,l:4}))];
 let lv='all',order=ALL.slice();
 const strip=s=>(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'d').toLowerCase().replace(/[\s']/g,'');
@@ -1568,16 +1584,20 @@ const vg=document.getElementById('vg'),cnt=document.getElementById('cnt'),q=docu
 const col=['','var(--h1)','var(--h2)','var(--h3)','var(--h4)'];
 function draw(){
   const s=strip(q.value);
-  const list=order.filter(w=>(lv==='all'||w.l==lv)&&(!s||w.k.includes(s)));
-  const ext=(s&&lv==='all')?xSearch(s):[];
+  let list,ext;
+  if(lv==='saved'){const SV=window.hskSavedList?hskSavedList():[],ks=new Set(SV.map(x=>x.k));
+    list=ALL.filter(w=>ks.has(svKey(w))&&(!s||w.k.includes(s))).sort((a,b)=>SV.findIndex(x=>x.k===svKey(a))-SV.findIndex(x=>x.k===svKey(b)));
+    const inDeck=new Set(list.map(svKey));ext=SV.filter(x=>!inDeck.has(x.k)&&!ALL.some(w=>svKey(w)===x.k)&&(!s||strip(x.w+x.p+x.m).includes(s))).map(x=>[x.w,x.p,x.m,x.lv||5]);
+    if(!SV.length){cnt.textContent='0 từ';vg.innerHTML='<div class="xhead">Chưa lưu từ nào<small>Bấm ngôi sao trên thẻ từ (hoặc trong bảng chi tiết khi tra một từ) để lưu. Từ đã lưu sẽ hiện trên widget và vào Ôn tập ngay hôm nay.</small></div>';return}}
+  else{list=order.filter(w=>(lv==='all'||w.l==lv)&&(!s||w.k.includes(s)));ext=(s&&lv==='all')?xSearch(s):[]}
   const gm=s?gSearch(q.value.trim()):[];
   cnt.textContent=list.length+' từ'+(ext.length?` · ${ext.length} từ tra cứu`:'');
-  vg.innerHTML=(gm.length?`<div class="xhead gmh">Ngữ pháp liên quan</div><div class="gmatch">${gm.map(g=>`<button onclick="hskGoGram(${g[0]},${g[1]})"><span class="glv" style="--c:var(--h${g[0]})">HSK${g[0]}</span>${g[2]}</button>`).join('')}</div>`:'')+list.map(w=>`<div class="w" style="--c:${col[w.l]}"><span class="lv">HSK${w.l}</span><div class="hz">${w.w}</div><div class="pin">${colorPy(w.p)}</div><div class="hv">${hvOf(w.w)}</div><div class="mn">${w.m}</div>${w.e?`<div class="exw"><div class="h">${w.e}</div><div style="color:#1c7ed6">${w.ep}</div><div style="color:var(--muted)">${w.ev}</div></div>`:''}</div>`).join('')
-    +(ext.length?`<div class="xhead">Tra cứu ngoài chương trình HSK1–4<small>Nghĩa theo từ điển CVDICT · chỉ để tra, không đưa vào ôn tập</small></div>`
-      +ext.map(w=>`<div class="w wx"><span class="lv">${w[3]>=7?'HSK7–9':'HSK'+w[3]}</span><div class="hz">${w[0]}</div><div class="pin">${colorPy(w[1])}</div><div class="hv">${hvOf(w[0])}</div><div class="mn">${w[2]}</div></div>`).join(''):'')
+  vg.innerHTML=(gm.length?`<div class="xhead gmh">Ngữ pháp liên quan</div><div class="gmatch">${gm.map(g=>`<button onclick="hskGoGram(${g[0]},${g[1]})"><span class="glv" style="--c:var(--h${g[0]})">HSK${g[0]}</span>${g[2]}</button>`).join('')}</div>`:'')+list.map(w=>`<div class="w" style="--c:${col[w.l]}">${svBtn(w.w,w.p,w.m,w.l,w.s)}<span class="lv">HSK${w.l}</span><div class="hz">${w.w}</div><div class="pin">${colorPy(w.p)}</div><div class="hv">${hvOf(w.w)}</div><div class="mn">${w.m}</div>${w.e?`<div class="exw"><div class="h">${w.e}</div><div style="color:#1c7ed6">${w.ep}</div><div style="color:var(--muted)">${w.ev}</div></div>`:''}</div>`).join('')
+    +(ext.length?(lv==='saved'?'<div class="xhead">Từ ngoài HSK1–4 đã lưu</div>':`<div class="xhead">Tra cứu ngoài chương trình HSK1–4<small>Nghĩa theo từ điển CVDICT · bấm ngôi sao để lưu và ôn</small></div>`)
+      +ext.map(w=>`<div class="w wx" data-x="${w[0]}|${w[1]}|${String(w[2]).replace(/"/g,'&quot;')}|${w[3]}">${svBtn(w[0],w[1],w[2],w[3])}<span class="lv">${w[3]>=7?'HSK7–9':'HSK'+w[3]}</span><div class="hz">${w[0]}</div><div class="pin">${colorPy(w[1])}</div><div class="hv">${hvOf(w[0])}</div><div class="mn">${w[2]}</div></div>`).join(''):'')
     +(s&&!list.length&&!ext.length?'<div class="xhead">Không tìm thấy từ này</div>':'');
 }
-vg.addEventListener('click',e=>{if(e.target.closest('.wx'))return;const c=e.target.closest('.w');if(c&&window.hskTip)hskTip(c.querySelector('.hz').textContent)});
+vg.addEventListener('click',e=>{if(e.target.closest('.svb'))return;const x=e.target.closest('.wx');if(x){const a=x.dataset.x.split('|');window.hskTip&&hskTip(a[0],{w:a[0],p:a[1],m:a[2],lv:+a[3]});return}const c=e.target.closest('.w');if(c&&window.hskTip)hskTip(c.querySelector('.hz').textContent)});
 document.querySelectorAll('.vbar [data-lv]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.vbar [data-lv]').forEach(x=>x.classList.remove('on'));b.classList.add('on');lv=b.dataset.lv;draw()});
 q.oninput=draw;
 document.getElementById('tM').onclick=e=>{vg.classList.toggle('hideM');e.target.classList.toggle('on')};
@@ -2198,7 +2218,11 @@ window.hskSay=say;
 /* dữ liệu */
 const COL={1:'#ff8fa3',2:'#ffb547',3:'#7c83fd',4:'#20c997'};
 const WORDS=(()=>{const m=new Map();[[V1,1],[V2,2],[V3,3],[V4,4]].forEach(([a,lv])=>a.forEach(w=>{const k=w.w+'|'+w.p+(w.s?'#'+w.s:'');if(!m.has(k))m.set(k,Object.assign({},w,{k,lv}))}));return [...m.values()]})();
-const pool=()=>WORDS.filter(w=>S.cfg.lv.includes(w.lv));
+const SVo=()=>{try{return JSON.parse(localStorage.getItem('hskSaved'))||{}}catch(e){return {}}};
+const SVs=()=>{const o=SVo();return new Set(Object.keys(o).filter(k=>!o[k].del))};
+function addExtra(k,v){if(!WORDS.some(w=>w.k===k))WORDS.push({w:v.w,p:v.p,m:v.m,k,lv:'s'})}
+{const o=SVo();Object.keys(o).forEach(k=>{if(!o[k].del)addExtra(k,o[k])})}
+const pool=()=>{const sv=SVs();return WORDS.filter(w=>S.cfg.lv.includes(w.lv)||sv.has(w.k))};
 const ndFix=()=>{if(S.nd.d!==today())S.nd={d:today(),n:0,b:0}};
 const newLeft=()=>{ndFix();return Math.max(0,S.cfg.nNew+(S.nd.b||0)-S.nd.n)};
 
@@ -2206,8 +2230,9 @@ let Q=[],cur=null,flipped=false,doneN=0;
 function build(){
   const end=sod()+DAY,P=pool();
   const due=P.filter(w=>S.c[w.k]&&S.c[w.k].due<end).sort((a,b)=>S.c[a.k].due-S.c[b.k].due);
-  const nw=P.filter(w=>!S.c[w.k]).sort((a,b)=>(a.lv==S.cfg.focus?0:1)-(b.lv==S.cfg.focus?0:1)).slice(0,newLeft());
-  Q=[];let i=0,j=0;
+  const sv=SVs(),nsv=P.filter(w=>!S.c[w.k]&&sv.has(w.k));
+  const nw=P.filter(w=>!S.c[w.k]&&!sv.has(w.k)).sort((a,b)=>(a.lv==S.cfg.focus?0:1)-(b.lv==S.cfg.focus?0:1)).slice(0,Math.max(0,newLeft()-nsv.length));
+  Q=[...nsv];let i=0,j=0;
   while(i<due.length||j<nw.length){for(let t=0;t<3&&i<due.length;t++)Q.push(due[i++]);if(j<nw.length)Q.push(nw[j++])}
   flipped=false;
 }
@@ -2300,6 +2325,7 @@ sAuto.onchange=()=>{S.cfg.auto=sAuto.checked;save()};
 sync();build();render();
 window.hskSRS={
   refresh(){ndFix();build();render()},
+  saved(k,on,v){if(on){addExtra(k,v);if(S.c[k]){S.c[k].due=Date.now();S.c[k].t=Date.now();save()}}build();render()},
   mode(m){S.cfg.mode=m;save();sync();flipped=false},
   focus(l){if(S.cfg.focus!=l){S.cfg.focus=l;save();build();render()}},
   info(){
@@ -2502,8 +2528,8 @@ function charTip(c){
 }
 function myTip(w){return (load(MY,{})[w]||'').trim()}
 window.hskMyTip=myTip;
-function open(word){
-  const w=IDX[word]||{w:word,p:'',m:''};
+function open(word,o){
+  const w=IDX[word]||o||{w:word,p:'',m:''};
   const my=load(MY,{})[w.w]||'';
   let sh=document.getElementById('sheet');
   if(!sh){document.body.insertAdjacentHTML('beforeend','<div id="sheet"><div class="shBg"></div><div class="shBox"></div></div>');sh=document.getElementById('sheet');
@@ -2512,7 +2538,8 @@ function open(word){
   sh.querySelector('.shBox').innerHTML=`<button class="shX" aria-label="Đóng">✕</button>
     <div class="shHead"><div class="zh shHz">${w.w}</div><div>
       <div class="shPy">${colorPy(w.p)} <button class="srsSpk sm" data-say="${w.w}">🔊</button></div>
-      <div class="hv">${hvOf(w.w)}</div><div class="shMn">${w.m}${w.lv?` <span class="shLv">HSK${w.lv}</span>`:''}</div></div></div>
+      <div class="hv">${hvOf(w.w)}</div><div class="shMn">${w.m}${w.lv?` <span class="shLv">HSK${w.lv>=7?'7–9':w.lv}</span>`:''}</div>
+      ${typeof svBtn==='function'?svBtn(w.w,w.p,w.m,w.lv,w.s).replace('class="svb','class="svb shSv').replace('</svg></button>','</svg><span>Lưu từ</span></button>'):''}</div></div>
     ${w.e?`<div class="srsEx"><div class="h">${w.e} <button class="srsSpk sm" data-say="${w.e}">🔊</button></div><div>${colorPy(w.ep)}</div><div style="color:var(--muted)">${w.ev}</div></div>`:''}
     <div class="hwBox" data-hw="${w.w}"></div>
     <h4 class="shH">💡 Mẹo nhớ từng chữ</h4>
@@ -2716,7 +2743,7 @@ window.hskDrill=t=>window.qStart(t);
 /* ===== 🔄 Đồng bộ tiến độ qua Google Apps Script của chính người học ===== */
 (()=>{
 const DEF_URL='https://script.google.com/macros/s/AKfycbwHpDeD9Sa0cqvMUVqSm2bWZPPaeTb4X3LT2Au8UMV1yw3cYevA7DfX__vBlNHKeM-c5Q/exec';
-const CFG='hskSyncCfg',KEYS=['hskSRS.v1','hskShapeErr','hskPyErr','hskMyTips','hskGift','hskShield','hskQErr','hskMockHist'];
+const CFG='hskSyncCfg',KEYS=['hskSRS.v1','hskShapeErr','hskPyErr','hskMyTips','hskGift','hskShield','hskQErr','hskMockHist','hskSaved'];
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const set=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 let cfg=null;try{cfg=JSON.parse(get(CFG)||'null')}catch(e){}
@@ -2734,6 +2761,7 @@ function merge(loc,rem){
   }else if(b&&!a)out['hskSRS.v1']=rem['hskSRS.v1'];
   ['hskShapeErr','hskPyErr'].forEach(k=>{const x=J(loc[k],{}),y=J(rem[k],{}),c={...y};for(const i in x)c[i]=Math.max(x[i],c[i]||0);out[k]=JSON.stringify(c)});
   out.hskMyTips=JSON.stringify({...J(rem.hskMyTips,{}),...J(loc.hskMyTips,{})});
+  {const x=J(loc.hskSaved,{}),y=J(rem.hskSaved,{}),c={...y};for(const i in x){if(!c[i]||(x[i].at||0)>=(c[i].at||0))c[i]=x[i]}out.hskSaved=JSON.stringify(c)}
   {const x=J(loc.hskQErr,{}),y=J(rem.hskQErr,{}),c={...y};for(const i in x){if(!c[i]||(x[i].at||0)>=(c[i].at||0))c[i]=x[i]}out.hskQErr=JSON.stringify(c)}
   {const x=J(loc.hskMockHist,[]),y=J(rem.hskMockHist,[]),m={};[...y,...x].forEach(r=>m[r.at]=r);out.hskMockHist=JSON.stringify(Object.values(m).sort((a,b)=>a.at-b.at).slice(-60))}
   {const x=J(loc.hskShield,{}),y=J(rem.hskShield,{});if(x.used||y.used)out.hskShield=JSON.stringify({used:[...new Set([...(y.used||[]),...(x.used||[])])].sort().slice(-60)})}
@@ -2981,6 +3009,31 @@ addEventListener('hashchange',fromHash);
 render();fromHash();
 })();
 
+
+/* ===== Từ đã lưu (hiện trên widget, vào Ôn tập ngay) ===== */
+(()=>{
+const K='hskSaved';
+const load=()=>{try{return JSON.parse(localStorage.getItem(K))||{}}catch(e){return {}}};
+const store=o=>{try{localStorage.setItem(K,JSON.stringify(o))}catch(e){}window.hskSyncSoon&&hskSyncSoon()};
+window.hskSavedList=()=>Object.entries(load()).filter(([k,v])=>!v.del).map(([k,v])=>({k,...v})).sort((a,b)=>b.at-a.at);
+window.hskIsSaved=k=>{const v=load()[k];return !!(v&&!v.del)};
+function chip(){const c=document.getElementById('svChip');if(c){const n=hskSavedList().length;c.textContent='★ Đã lưu'+(n?' ('+n+')':'')}}
+function toast(h){let t=document.getElementById('svToast');if(!t){document.body.insertAdjacentHTML('beforeend','<div id="svToast"></div>');t=document.getElementById('svToast')}
+  t.innerHTML=h;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2600)}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-sv]');if(!b)return;e.stopPropagation();e.preventDefault();
+  const k=b.dataset.sv,o=load(),on=!(o[k]&&!o[k].del),w=b.dataset.w;
+  o[k]=on?{w,p:b.dataset.p,m:b.dataset.m,lv:+b.dataset.l||0,at:Date.now()}:{...o[k],del:1,at:Date.now()};
+  store(o);window.hskSRS&&hskSRS.saved&&hskSRS.saved(k,on,o[k]);
+  document.querySelectorAll('[data-sv]').forEach(x=>{if(x.dataset.sv===k)x.classList.toggle('on',on)});
+  chip();toast(on?`Đã lưu <b class="zh">${w}</b> · hiện trên widget và vào Ôn tập hôm nay`:`Đã bỏ lưu <b class="zh">${w}</b>`);
+  if(navigator.vibrate)try{navigator.vibrate(12)}catch(x){}
+},true);
+chip();
+function route(){const h=location.hash;if(h==='#srs'||h==='#saved'){history.replaceState(null,'',location.pathname);
+  if(h==='#srs')window.hskShow&&hskShow('srs');else{window.hskShow&&hskShow('lib','tu-vung');setTimeout(()=>{const c=document.getElementById('svChip');c&&c.click()},50)}}}
+addEventListener('hashchange',route);setTimeout(route,300);
+})();
 /* ===== Theme ===== */
 (()=>{const apply=v=>{const c=v!=='note',s=v==='school';document.body.classList.toggle('cozy',c);document.body.classList.toggle('school',s);
   document.documentElement.classList.toggle('cozyH',c&&!s);document.documentElement.classList.toggle('schoolH',s);

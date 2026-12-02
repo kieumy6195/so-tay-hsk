@@ -2901,7 +2901,7 @@ window.hskSyncCard=()=>`<div class="setBox" id="syncCard"><b style="font-family:
   ${cfg?`<div class="bkTxt" id="syncSt">${statusText()}</div><div class="bkBtns"><button data-sy="now">🔄 Đồng bộ ngay</button><button data-sy="code">📋 Mã cho máy khác</button><button data-sy="off">Ngắt kết nối</button></div>`
   :`<div class="bkTxt">Dán <b>mã đồng bộ</b> (mã ngắn hoặc mã dài HSKSYNC1:…) để tiến độ tự đồng bộ giữa điện thoại và máy tính.</div>
     <div class="bkArea"><textarea id="syIn" rows="2" placeholder="Dán mã đồng bộ…" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea><button data-sy="on">Kết nối</button></div>
-    <div class="bkTxt" style="margin-top:8px">Mã đồng bộ do chủ sổ cấp. Chưa có mã thì app vẫn dùng bình thường, tiến độ lưu trong máy này.</div>`}</div>`;
+    <div class="bkTxt" style="margin-top:8px">Chưa có mã thì app vẫn dùng bình thường, tiến độ lưu trong máy này. Muốn có mã riêng: <a href="dong-bo/" target="_blank">hướng dẫn tạo máy chủ đồng bộ (10 phút, trên máy tính)</a>.</div>`}</div>`;
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-sy]');if(!b)return;const a=b.dataset.sy;
   if(a==='now')sync(false);

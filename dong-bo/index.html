@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tạo máy chủ đồng bộ riêng · Sổ Tay HSK</title>
+<style>
+body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:#fffdf6;color:#2b2b3a;padding:22px 18px 48px;line-height:1.55;max-width:680px;margin:0 auto}
+h1{font-size:22px;margin:0 0 4px}.sub{color:#8a7f70;margin:0 0 16px;font-size:15px}
+h2{font-size:17px;margin:22px 0 8px;padding:6px 10px;background:#f6efe0;border-radius:10px}
+.btn{display:block;width:100%;border:0;border-radius:16px;padding:15px;font-size:17px;font-weight:700;background:#ffd43b;color:#2b2b3a;box-shadow:0 4px 0 #e0b800;cursor:pointer;margin:8px 0}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #e0b800}.btn.ok{background:#b8f0c8;box-shadow:0 4px 0 #2f9e44}
+ol{padding-left:22px;margin:0}li{margin-bottom:9px;font-size:15.5px}
+b{background:#fff07a;padding:0 3px;border-radius:4px}
+.note{background:#eef6ff;border-radius:12px;padding:10px 12px;font-size:14.5px;margin:10px 0}
+.warn{background:#fff0f6}
+code{background:#f1f3f5;padding:1px 5px;border-radius:5px;font-size:13.5px;word-break:break-all}
+textarea{position:fixed;left:-9999px;top:0;opacity:0}
+</style></head><body>
+<h1>🔄 Tạo máy chủ đồng bộ riêng</h1>
+<p class="sub">Làm 1 lần, khoảng 10 phút, <b>trên máy tính</b>. Dữ liệu học lưu trong Google Drive của chính bạn, không ai khác xem được. Xong bạn sẽ có: học trên nhiều máy chung tiến độ, và widget hiện được từ đã lưu ★, số thẻ cần ôn, nhắc học 9h tối.</p>
+
+<div class="note">Cần: máy tính đăng nhập <b>Gmail cá nhân</b> (không dùng tài khoản công ty/trường, thường bị chặn).</div>
+
+<h2>Bước 1 · Tạo dự án</h2>
+<ol>
+<li>Mở <a href="https://script.google.com/home/projects/create" target="_blank">script.google.com</a> → bấm <b>Dự án mới</b> (New project).</li>
+<li>Bấm vào chữ <b>Dự án không có tiêu đề</b> ở trên cùng → đặt tên <code>So Tay HSK - Dong bo</code>.</li>
+</ol>
+
+<h2>Bước 2 · Dán code</h2>
+<button class="btn" id="cp" disabled>Đang tải code…</button>
+<ol>
+<li>Bấm nút vàng ở trên để chép code.</li>
+<li>Trong khung soạn thảo, xoá hết đoạn <code>function myFunction() {…}</code> có sẵn → dán code vào.</li>
+<li>Bấm biểu tượng <b>💾 Lưu</b> (hoặc Ctrl/Cmd + S).</li>
+</ol>
+
+<h2>Bước 3 · Triển khai thành Ứng dụng web</h2>
+<ol>
+<li>Góc trên phải bấm <b>Triển khai</b> (Deploy) → <b>Tùy chọn triển khai mới</b> (New deployment).</li>
+<li>Bấm biểu tượng bánh răng ⚙️ cạnh "Chọn loại" → chọn <b>Ứng dụng web</b> (Web app).</li>
+<li>Thực thi với tư cách: <b>Tôi</b> (Me). Người có quyền truy cập: <b>Bất kỳ ai</b> (Anyone). → bấm <b>Triển khai</b>.</li>
+<li>Bấm <b>Cấp quyền truy cập</b> → chọn tài khoản Gmail của bạn.<br>
+Nếu hiện "Google chưa xác minh ứng dụng này": bấm <b>Nâng cao</b> (Advanced) → <b>Chuyển đến So Tay HSK - Dong bo (không an toàn)</b> → <b>Cho phép</b>.</li>
+<li>Chép <b>URL ứng dụng web</b> (dạng <code>https://script.google.com/macros/s/…/exec</code>) → bấm <b>Xong</b>.</li>
+</ol>
+<div class="note warn">Cảnh báo "không an toàn" là bình thường: đây là code bạn tự tạo, Google chỉ chưa kiểm duyệt. Code chỉ đọc/ghi đúng 1 file <code>so-tay-hsk-dong-bo.json</code> trong Drive của bạn.</div>
+
+<h2>Bước 4 · Dán link vào code</h2>
+<ol>
+<li>Ở dòng <code>const URL_WEB = '';</code> gần đầu code, dán link vừa chép vào <b>giữa hai dấu nháy</b>:<br><code>const URL_WEB = 'https://script.google.com/macros/s/…/exec';</code></li>
+<li>Bấm <b>💾 Lưu</b>. (Không cần triển khai lại.)</li>
+</ol>
+
+<h2>Bước 5 · Lấy mã đồng bộ</h2>
+<ol>
+<li>Trên thanh công cụ (cạnh nút ▶ Chạy) có ô chọn hàm → chọn <b>layMa</b>.</li>
+<li>Bấm <b>▶ Chạy</b> (Run). Nếu hỏi cấp quyền lần nữa thì làm như bước 3.</li>
+<li>Bên dưới hiện <b>Nhật ký thực thi</b> → chép nguyên dòng bắt đầu bằng <code>HSKSYNC1:</code>.</li>
+<li>Gửi dòng đó sang điện thoại (ví dụ nhắn Zalo cho chính mình). <b>Giữ bí mật</b> mã này, ai có mã là xem/sửa được tiến độ của bạn.</li>
+</ol>
+
+<h2>Bước 6 · Kết nối app và widget</h2>
+<ol>
+<li><b>App:</b> mở Sổ Tay HSK → Tổng quan → thẻ <b>Đồng bộ giữa các máy</b>. Nếu đang báo lỗi "sai mã" thì bấm <b>Ngắt kết nối</b> trước → dán mã <code>HSKSYNC1:…</code> → <b>Kết nối</b>. Thấy "✅ Đồng bộ lần cuối…" là xong. Tiến độ cũ trong máy được giữ nguyên và đẩy lên.</li>
+<li><b>Widget:</b> mở Scriptable → bấm chạy script <b>Sổ Tay HSK</b> → chọn <b>Đổi mã đồng bộ</b> (hoặc Kết nối mã) → dán cùng mã → chạy lại, thấy "✅ Đã kết nối" là xong.</li>
+<li>Máy khác (máy tính, iPad): mở app → dán cùng mã là chung tiến độ.</li>
+</ol>
+
+<div class="note">Gặp lỗi? Mở link <code>…/exec</code> trên trình duyệt: thấy dòng "máy chủ đồng bộ đang chạy ✓" là bước 3 đã đúng. Nếu Nhật ký ở bước 5 báo "Chưa dán link…" thì kiểm tra lại bước 4 (nhớ bấm Lưu).</div>
+
+<textarea id="ta" readonly></textarea>
+<script>
+const b=document.getElementById('cp'),ta=document.getElementById('ta');let code='';
+fetch('apps-script.gs?t='+Date.now()).then(r=>r.text()).then(t=>{code=t;ta.value=t;b.disabled=false;b.textContent='📋 Chép code Apps Script'}).catch(()=>{b.textContent='Lỗi tải — mở lại trang'});
+b.onclick=async()=>{let ok=false;
+  try{await navigator.clipboard.writeText(code);ok=true}catch(e){}
+  if(!ok){try{ta.style.left='0';ta.removeAttribute('readonly');ta.focus();ta.setSelectionRange(0,code.length);ok=document.execCommand('copy');ta.setAttribute('readonly','');ta.style.left='-9999px';ta.blur()}catch(e){}}
+  b.textContent=ok?'Đã chép ✓ — giờ dán vào Apps Script':'Chưa chép được — bấm lại';if(ok)b.classList.add('ok')};
+</script>
+</body></html>

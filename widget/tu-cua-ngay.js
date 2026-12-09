@@ -9,6 +9,9 @@ const REMIND_HOUR = 21;          // giờ nhắc (21 = 9 giờ tối); null = t�
 const ROTATE_MIN = 60;           // mỗi bao nhiêu phút đổi sang từ đã lưu khác
 const SHOW_SAVED = true;         // true = xen kẽ: giờ chẵn Từ của ngày, giờ lẻ một từ em đã lưu (★)
 const KC = "hskSyncCode";
+// widget iPhone chỉ được chạy ~30 giây → mọi lần tải mạng đều có giới hạn thời gian, chậm thì dùng bản đã lưu
+const T0 = Date.now(), IN_WIDGET = config.runsInWidget || config.runsInAccessoryWidget;
+const left = () => 22 - (Date.now() - T0) / 1000;   // số giây còn lại cho việc tải mạng
 const fm = FileManager.local();
 const P = (n) => fm.joinPath(fm.documentsDirectory(), n);
 
@@ -40,10 +43,11 @@ async function getCfg() {
 
 /* ---------- tải dữ liệu ---------- */
 let LAST_ERR = null;
-async function loadJSON(url, file, opts) {
+async function loadJSON(url, file, opts, maxSec) {
   try {
-    const r = new Request(url);
-    if (opts) { r.method = "POST"; r.body = JSON.stringify(opts); r.headers = { "Content-Type": "text/plain;charset=utf-8" }; r.timeoutInterval = 20; }
+    if (left() < 3) throw new Error("hết thời gian");
+    const r = new Request(url); r.timeoutInterval = Math.max(2, Math.min(maxSec || 8, left()));
+    if (opts) { r.method = "POST"; r.body = JSON.stringify(opts); r.headers = { "Content-Type": "text/plain;charset=utf-8" }; }
     const j = await r.loadJSON();
     if (opts && !j.ok) throw new Error(j.err || "lỗi");
     fm.writeString(P(file), JSON.stringify(j));
@@ -112,7 +116,7 @@ async function loadHz(s) {
   const dir = P("hsk-hz"); if (!fm.fileExists(dir)) fm.createDirectory(dir, true);
   await Promise.all([...(s || "")].map(async (ch) => {
     const code = ch.codePointAt(0).toString(16), f = fm.joinPath(dir, code + ".png");
-    if (!fm.fileExists(f)) { try { const r = new Request(SITE + "widget/hz/" + code + ".png"); r.timeoutInterval = 10; fm.writeImage(f, await r.loadImage()); } catch (e) { return; } }
+    if (!fm.fileExists(f)) { if (left() < 3) return; try { const r = new Request(SITE + "widget/hz/" + code + ".png"); r.timeoutInterval = Math.min(5, left()); fm.writeImage(f, await r.loadImage()); } catch (e) { return; } }
     try { const im = fm.readImage(f); if (im) HZ[ch] = im; } catch (e) {}
   }));
 }
@@ -242,9 +246,9 @@ function build(word, info, size) {
 /* từ điển gọn HSK1–4 (Hán Việt, mẹo nhớ, ví dụ, thanh điệu) – tải lại mỗi ngày */
 async function loadWords() {
   const f = P("hsk-words-v13.json");
-  const fresh = fm.fileExists(f) && (Date.now() - fm.modificationDate(f).getTime() < 864e5);
-  if (!fresh) {
-    try { const r = new Request(SITE + "widget/words.json?t=" + Date.now()); r.timeoutInterval = 20; const t = await r.loadString(); JSON.parse(t); fm.writeString(f, t); } catch (e) {}
+  const has = fm.fileExists(f), fresh = has && (Date.now() - fm.modificationDate(f).getTime() < 864e5);
+  if (!fresh && (!IN_WIDGET || !has) && left() > 6) {
+    try { const r = new Request(SITE + "widget/words.json?t=" + Date.now()); r.timeoutInterval = Math.min(IN_WIDGET ? 10 : 30, left()); const t = await r.loadString(); JSON.parse(t); fm.writeString(f, t); } catch (e) {}
   }
   try { return fm.fileExists(f) ? JSON.parse(fm.readString(f)) : null; } catch (e) { return null; }
 }
@@ -252,8 +256,10 @@ async function loadWords() {
 /* ---------- chạy ---------- */
 const cfg = await getCfg();
 const [wotd, remote] = await Promise.all([
-  loadJSON(SITE + "wotd.json?t=" + Date.now(), "hsk-wotd.json"),
-  cfg ? loadJSON(cfg.u, "hsk-sync.json", { action: "get", key: cfg.k }) : Promise.resolve(null),
+  (fm.fileExists(P("hsk-wotd.json")) && dk(fm.modificationDate(P("hsk-wotd.json"))) === dk(new Date()))
+    ? Promise.resolve(J(fm.readString(P("hsk-wotd.json")), null))
+    : loadJSON(SITE + "wotd.json?t=" + Date.now(), "hsk-wotd.json", null, 8),
+  cfg ? loadJSON(cfg.u, "hsk-sync.json", { action: "get", key: cfg.k }, IN_WIDGET ? 10 : 20) : Promise.resolve(null),
 ]);
 const info = study(remote && remote.data);
 let word = null;

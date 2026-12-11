@@ -18,8 +18,9 @@ const P = (n) => fm.joinPath(fm.documentsDirectory(), n);
 /* ---------- mã đồng bộ ---------- */
 function parseCode(raw) {
   raw = (raw || "").replace(/[\s​-‍﻿]/g, "");
-  const m = raw.match(/HSKSYNC1:([A-Za-z0-9+/=_-]+)/);
-  if (m) { const c = JSON.parse(atob(m[1].replace(/-/g, "+").replace(/_/g, "/"))); if (c.u && c.k) return c; }
+  const m = raw.match(/HSKSYNC1[:：]([A-Za-z0-9+/=_-]+)/i);
+  if (m) { try { let s = m[1].replace(/-/g, "+").replace(/_/g, "/").replace(/=+$/, ""); s += "=".repeat((4 - s.length % 4) % 4);
+    const c = JSON.parse(atob(s)); if (c.u && c.k) return c; } catch (e) {} }
   if (/^[A-Za-z0-9_-]{16,64}$/.test(raw)) return { u: DEF_URL, k: raw };
   return null;
 }
@@ -36,7 +37,7 @@ async function getCfg() {
   a.addAction("Kết nối"); a.addCancelAction("Bỏ qua");
   if (await a.presentAlert() === -1) return null;
   const c = parseCode(a.textFieldValue(0));
-  if (!c) { const e = new Alert(); e.title = "Mã không hợp lệ"; e.message = "Cần MÃ ĐỒNG BỘ (bắt đầu bằng HSKSYNC1:), không phải mã ở mục Sao lưu.\nApp → ⚙️ Cài đặt → Đồng bộ giữa các máy → 📋 Mã cho máy khác.\nChưa có mã? Tạo theo hướng dẫn: kieumy6195.github.io/so-tay-hsk/dong-bo/"; e.addAction("OK"); await e.presentAlert(); return null; }
+  if (!c) { const e = new Alert(); e.title = "Mã không hợp lệ"; e.message = "Cần MÃ ĐỒNG BỘ (bắt đầu bằng HSKSYNC1:), chép NGUYÊN dòng, không thiếu ký tự cuối, không phải mã ở mục Sao lưu.\nApp → ⚙️ Cài đặt → Đồng bộ giữa các máy → 📋 Mã cho máy khác.\nChưa có mã? Tạo theo hướng dẫn: kieumy6195.github.io/so-tay-hsk/dong-bo/"; e.addAction("OK"); await e.presentAlert(); return null; }
   Keychain.set(KC, JSON.stringify(c));
   return c;
 }

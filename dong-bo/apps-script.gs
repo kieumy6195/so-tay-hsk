@@ -36,8 +36,12 @@ function layMa() {
   if (!key) { key = Utilities.getUuid().replace(/-/g, ''); p.setProperty('KEY', key); }
   file_(); // tạo sẵn file dữ liệu
   const code = 'HSKSYNC1:' + Utilities.base64Encode(JSON.stringify({ u: URL_WEB.trim(), k: key }), Utilities.Charset.UTF_8);
+  // lưu thêm 1 file trong Drive để mở bằng app Google Drive trên điện thoại và chép cho dễ
+  const it = DriveApp.getFilesByName('MA-DONG-BO-HSK.txt');
+  if (it.hasNext()) it.next().setContent(code); else DriveApp.createFile('MA-DONG-BO-HSK.txt', code, 'text/plain');
   console.log('Mã đồng bộ của bạn (chép nguyên dòng dưới, giữ bí mật):');
   console.log(code);
+  console.log('Đã lưu mã vào file MA-DONG-BO-HSK.txt trong Google Drive — mở trên điện thoại để chép cho dễ.');
 }
 
 function file_() {
